@@ -1,0 +1,1243 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="整合每月銷售儀表板與本機臨床統計分析的繁體中文工作台。">
+  <title>銷售與臨床統計分析工作台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .chart-wrap { position: relative; height: 18rem; }
+    .field { width: 100%; border: 1px solid #cbd5e1; border-radius: .625rem; background: white; padding: .55rem .75rem; color: #0f172a; outline: none; }
+    .field:focus { border-color: #6366f1; box-shadow: 0 0 0 3px #e0e7ff; }
+    .action { border-radius: .625rem; background: #4f46e5; padding: .6rem 1rem; color: white; font-size: .875rem; font-weight: 600; }
+    .action:hover { background: #4338ca; }
+    .secondary { border: 1px solid #cbd5e1; border-radius: .625rem; background: white; padding: .55rem .8rem; color: #334155; font-size: .8rem; font-weight: 600; }
+    .secondary:hover { background: #f8fafc; }
+    .result-value { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+    @media (max-width: 640px) { .chart-wrap { height: 16rem; } }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
+  <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <header class="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <p class="mb-2 text-sm font-semibold tracking-wide text-indigo-600">銷售分析儀表板</p>
+        <h1 class="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">銷售數據概覽</h1>
+        <p class="mt-2 text-sm text-slate-500">掌握營收趨勢與產品分類表現</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <input id="csv-file" type="file" accept=".csv,.xls,.xlsx,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden">
+        <button id="upload-button" type="button" class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+          <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path d="M3 14.5a2.5 2.5 0 0 0 2.5 2.5h9a2.5 2.5 0 0 0 .4-4.968.75.75 0 0 1 .24-1.48A4 4 0 0 1 14.5 18.5h-9A4 4 0 0 1 5 10.507V6.25a.75.75 0 0 1 1.5 0v4.257a4 4 0 0 1 7 2.66.75.75 0 0 1-1.5 0 2.5 2.5 0 0 0-5 0v1.333a.75.75 0 0 1-1.5 0v-3.99A2.5 2.5 0 0 0 3 14.5Z"/><path d="M9.47 1.72a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 1 1-1.06 1.06l-.97-.97v5.69a.75.75 0 0 1-1.5 0V4.06l-.97.97a.75.75 0 0 1-1.06-1.06l2.25-2.25Z"/></svg>
+          匯入 CSV／Excel
+        </button>
+      </div>
+    </header>
+
+    <nav aria-label="頁面導覽" class="mb-7 flex flex-wrap gap-2 border-b border-slate-200 pb-4">
+      <a href="#sales-dashboard" class="rounded-lg bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-100">銷售儀表板</a>
+      <a href="#statistical-analysis" class="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50">臨床統計分析</a>
+    </nav>
+
+    <main class="space-y-10">
+      <section id="sales-dashboard" aria-label="銷售儀表板" class="scroll-mt-6">
+      <section aria-label="篩選條件" class="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold text-slate-800">篩選資料</h2>
+          <p id="data-source" class="text-xs text-slate-500">目前資料：內建模擬銷售資料</p>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-3">
+          <label class="block text-sm font-medium text-slate-600">
+            開始日期
+            <input id="date-from" type="date" class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-800 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
+          </label>
+          <label class="block text-sm font-medium text-slate-600">
+            結束日期
+            <input id="date-to" type="date" class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-800 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
+          </label>
+          <label class="block text-sm font-medium text-slate-600">
+            產品類別
+            <select id="category-filter" class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-800 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
+              <option value="">所有類別</option>
+            </select>
+          </label>
+        </div>
+        <p id="status-message" role="status" aria-live="polite" class="mt-3 min-h-5 text-sm text-slate-500"></p>
+      </section>
+
+      <details class="mb-6 rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <summary class="cursor-pointer px-5 py-4 text-sm font-semibold text-slate-800">圖表外觀與座標軸設定</summary>
+        <div class="grid gap-4 border-t border-slate-100 p-5 sm:grid-cols-2 lg:grid-cols-4">
+          <label class="text-sm font-medium text-slate-600">趨勢圖標題
+            <input id="sales-title-trend" type="text" value="每月銷售趨勢" class="field mt-1.5">
+          </label>
+          <label class="text-sm font-medium text-slate-600">類別長條圖標題
+            <input id="sales-title-category" type="text" value="各類別銷售比較" class="field mt-1.5">
+          </label>
+          <label class="text-sm font-medium text-slate-600">類別佔比圖標題
+            <input id="sales-title-share" type="text" value="類別營收佔比" class="field mt-1.5">
+          </label>
+          <label class="text-sm font-medium text-slate-600">圖表字型
+            <select id="sales-chart-font" class="field mt-1.5">
+              <option value="system-ui">系統字型</option>
+              <option value="Arial, sans-serif">Arial</option>
+              <option value="Georgia, serif">Georgia</option>
+              <option value="monospace">等寬字型</option>
+            </select>
+          </label>
+          <label class="text-sm font-medium text-slate-600">圖表字級（8–24 px）
+            <input id="sales-chart-font-size" type="number" min="8" max="24" step="1" value="12" class="field mt-1.5">
+          </label>
+          <label class="text-sm font-medium text-slate-600">配色
+            <select id="sales-chart-palette" class="field mt-1.5">
+              <option value="indigo">靛藍</option>
+              <option value="ocean">海洋</option>
+              <option value="sunset">日落</option>
+              <option value="forest">森林</option>
+              <option value="berry">莓果</option>
+              <option value="monochrome">灰階</option>
+            </select>
+          </label>
+          <label class="text-sm font-medium text-slate-600">主要圖表色彩
+            <input id="sales-chart-accent" type="color" value="#4f46e5" class="field mt-1.5 h-10 cursor-pointer p-1">
+          </label>
+          <label class="text-sm font-medium text-slate-600">圖表高度（240–600 px）
+            <input id="sales-chart-height" type="number" min="240" max="600" step="20" value="288" class="field mt-1.5">
+          </label>
+          <label class="text-sm font-medium text-slate-600">水平座標軸標籤
+            <input id="sales-x-label" type="text" value="月份／產品類別" class="field mt-1.5">
+          </label>
+          <label class="text-sm font-medium text-slate-600">垂直座標軸標籤
+            <input id="sales-y-label" type="text" value="銷售金額（NT$）" class="field mt-1.5">
+          </label>
+          <label class="text-sm font-medium text-slate-600">水平座標軸標籤間距
+            <input id="sales-x-step" type="number" min="1" max="24" step="1" value="1" class="field mt-1.5">
+          </label>
+          <label class="text-sm font-medium text-slate-600">垂直軸最小值
+            <input id="sales-y-min" type="number" step="any" class="field mt-1.5" placeholder="自動">
+          </label>
+          <label class="text-sm font-medium text-slate-600">垂直軸最大值
+            <input id="sales-y-max" type="number" step="any" class="field mt-1.5" placeholder="自動">
+          </label>
+          <label class="text-sm font-medium text-slate-600">垂直軸刻度間距
+            <input id="sales-y-step" type="number" min="0" step="any" class="field mt-1.5" placeholder="自動">
+          </label>
+          <button id="sales-chart-reset" type="button" class="secondary self-end">還原預設圖表設定</button>
+        </div>
+        <p id="sales-chart-message" role="status" aria-live="polite" class="px-5 pb-4 text-sm text-slate-500"></p>
+      </details>
+
+      <section aria-label="關鍵數據" class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <p class="text-sm font-medium text-slate-500">總筆數</p>
+          <p id="kpi-count" class="mt-3 text-3xl font-bold tracking-tight text-slate-950">—</p>
+          <p class="mt-1 text-xs text-slate-400">符合目前篩選的銷售紀錄</p>
+        </article>
+        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <p class="text-sm font-medium text-slate-500">總金額</p>
+          <p id="kpi-total" class="mt-3 text-3xl font-bold tracking-tight text-slate-950">—</p>
+          <p class="mt-1 text-xs text-slate-400">篩選範圍內的銷售總額</p>
+        </article>
+        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <p class="text-sm font-medium text-slate-500">平均值</p>
+          <p id="kpi-average" class="mt-3 text-3xl font-bold tracking-tight text-slate-950">—</p>
+          <p class="mt-1 text-xs text-slate-400">每筆紀錄的平均金額</p>
+        </article>
+        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <p class="text-sm font-medium text-slate-500">最高單筆紀錄</p>
+          <p id="kpi-maximum" class="mt-3 text-3xl font-bold tracking-tight text-slate-950">—</p>
+          <p id="kpi-maximum-detail" class="mt-1 truncate text-xs text-slate-400">目前篩選中的最高金額</p>
+        </article>
+      </section>
+
+      <section aria-label="銷售圖表" class="grid gap-6 lg:grid-cols-2">
+        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
+          <div class="mb-4">
+            <h2 id="sales-chart-heading-trend" class="font-semibold text-slate-900">每月銷售趨勢</h2>
+            <p class="mt-1 text-sm text-slate-500">依月份彙總銷售金額</p>
+          </div>
+          <div class="chart-wrap"><canvas id="trend-chart" aria-label="每月銷售趨勢折線圖" role="img"></canvas></div>
+        </article>
+        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div class="mb-4">
+            <h2 id="sales-chart-heading-category" class="font-semibold text-slate-900">各類別銷售比較</h2>
+            <p class="mt-1 text-sm text-slate-500">依產品類別彙總金額</p>
+          </div>
+          <div class="chart-wrap"><canvas id="category-chart" aria-label="各類別銷售比較長條圖" role="img"></canvas></div>
+        </article>
+        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div class="mb-4">
+            <h2 id="sales-chart-heading-share" class="font-semibold text-slate-900">類別營收佔比</h2>
+            <p class="mt-1 text-sm text-slate-500">各類別佔篩選後總金額的比例</p>
+          </div>
+          <div class="chart-wrap"><canvas id="share-chart" aria-label="類別營收佔比圓餅圖" role="img"></canvas></div>
+        </article>
+      </section>
+      </section>
+
+      <section id="statistical-analysis" aria-label="臨床統計分析" class="scroll-mt-6 border-t border-slate-200 pt-8">
+        <div class="mb-7">
+    <header class="mb-7 flex flex-wrap items-end justify-between gap-5">
+      <div>
+        <a href="#sales-dashboard" class="text-sm font-semibold text-indigo-600 hover:text-indigo-800">← 銷售儀表板</a>
+        <p class="mb-1 mt-4 text-sm font-semibold tracking-wide text-indigo-600">本機資料分析</p>
+        <h1 class="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">統計分析工作台</h1>
+        <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-500">描述統計、母數與無母數檢定、相關分析、生存分析及可調式 seaborn 圖表。資料僅在本機記憶體處理。</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <input id="data-file" type="file" accept=".csv,.xls,.xlsx,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden">
+        <button id="analysis-upload-button" class="action" type="button">匯入分析資料</button>
+      </div>
+    </header>
+    <section class="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 class="font-semibold">資料集</h2>
+          <p id="dataset-status" class="mt-1 text-sm text-slate-500">尚未載入資料。支援 UTF-8／Big5 CSV、XLSX 及 XLS。</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <p id="dataset-shape" class="text-sm text-slate-500"></p>
+          <button id="drop-missing-button" class="secondary" type="button" disabled>刪除含缺失值的列</button>
+        </div>
+      </div>
+      <p class="mt-2 text-xs text-slate-500">刪除動作只影響目前載入於本機服務的資料，不會修改原始檔案；只要任一欄為缺失值，該列就會移除。</p>
+      <p id="global-message" role="status" aria-live="polite" class="mt-3 min-h-5 text-sm"></p>
+      <div id="column-overview" class="mt-3 hidden overflow-x-auto"></div>
+    </section>
+
+        </div>
+        <div class="space-y-6">
+      <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="mb-5">
+          <h2 class="text-lg font-semibold">描述統計</h2>
+          <p class="mt-1 text-sm text-slate-500">樣本數、平均值、樣本標準差、標準誤、中位數、四分位數及範圍。</p>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]">
+          <label class="text-sm font-medium text-slate-600">數值欄位<select id="desc-value" class="field mt-1.5"></select></label>
+          <label class="text-sm font-medium text-slate-600">分組欄位（選填）<select id="desc-group" class="field mt-1.5"></select></label>
+          <button class="action self-end" data-action="descriptive" type="button">計算描述統計</button>
+        </div>
+        <div id="descriptive-result" class="mt-5"></div>
+      </section>
+
+      <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="mb-5">
+          <h2 class="text-lg font-semibold">連續變項組間比較</h2>
+          <p class="mt-1 text-sm text-slate-500">檢定選項會依資料分組數量提示適用條件；雙尾檢定。</p>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-2">
+          <label class="text-sm font-medium text-slate-600">結果變項（數值）<select id="compare-value" class="field mt-1.5"></select></label>
+          <label class="text-sm font-medium text-slate-600">分組變項<select id="compare-group" class="field mt-1.5"></select></label>
+        </div>
+        <div class="mt-4 flex flex-wrap gap-2">
+          <button class="action" data-action="welch" type="button">Welch t-test</button>
+          <button class="action" data-action="anova" type="button">One-way ANOVA</button>
+          <button class="secondary" data-action="mann-whitney" type="button">Mann–Whitney U</button>
+          <button class="secondary" data-action="kruskal" type="button">Kruskal–Wallis</button>
+        </div>
+        <p class="mt-3 text-xs leading-5 text-slate-500">Welch 採 Satterthwaite 自由度與雙尾 t 分布；ANOVA 回報 F 與 η²；無母數檢定採 SciPy 同值校正的漸近法。</p>
+        <div id="continuous-result" class="mt-5"></div>
+      </section>
+
+      <section class="grid gap-6 lg:grid-cols-2">
+        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div class="mb-5">
+            <h2 class="text-lg font-semibold">Pearson 卡方檢定</h2>
+            <p class="mt-1 text-sm text-slate-500">類別變項獨立性；2 × 2 表格可選擇 Yates 校正。</p>
+          </div>
+          <div class="space-y-4">
+            <label class="block text-sm font-medium text-slate-600">列變項<select id="chi-row" class="field mt-1.5"></select></label>
+            <label class="block text-sm font-medium text-slate-600">欄變項<select id="chi-column" class="field mt-1.5"></select></label>
+            <label class="flex items-center gap-2 text-sm text-slate-600"><input id="chi-correction" type="checkbox" checked class="rounded border-slate-300 text-indigo-600">2 × 2 表格使用 Yates 連續性校正</label>
+            <button class="action" data-action="categorical" type="button">執行卡方檢定</button>
+          </div>
+          <div id="categorical-result" class="mt-5"></div>
+        </article>
+        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div class="mb-5">
+            <h2 class="text-lg font-semibold">相關分析</h2>
+            <p class="mt-1 text-sm text-slate-500">Pearson 積差相關或 Spearman 等級相關，採雙尾檢定。</p>
+          </div>
+          <div class="space-y-4">
+            <label class="block text-sm font-medium text-slate-600">X 變項<select id="corr-x" class="field mt-1.5"></select></label>
+            <label class="block text-sm font-medium text-slate-600">Y 變項<select id="corr-y" class="field mt-1.5"></select></label>
+            <div class="flex flex-wrap gap-2">
+              <button class="action" data-action="pearson" type="button">Pearson 相關</button>
+              <button class="secondary" data-action="spearman" type="button">Spearman 相關</button>
+            </div>
+          </div>
+          <div id="correlation-result" class="mt-5"></div>
+        </article>
+      </section>
+
+      <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="mb-5">
+          <h2 class="text-lg font-semibold">Overall survival：Kaplan–Meier 分析</h2>
+          <p class="mt-1 text-sm text-slate-500">事件欄請選擇「事件發生」代表值，例如 1、DECEASED；其他非缺失值視為設限。可依分層欄位繪製多條曲線；Log-rank 檢定由下方獨立按鍵執行。</p>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <label class="text-sm font-medium text-slate-600">存活時間<select id="surv-time" class="field mt-1.5"></select></label>
+          <label class="text-sm font-medium text-slate-600">事件狀態欄<select id="surv-event" class="field mt-1.5"></select></label>
+          <label class="text-sm font-medium text-slate-600">事件發生的欄位值<select id="surv-event-value" class="field mt-1.5"></select></label>
+          <label class="text-sm font-medium text-slate-600">分層欄位（選填）<select id="surv-group" class="field mt-1.5"></select></label>
+          <label class="text-sm font-medium text-slate-600">估計存活率時間點（與時間欄位同單位）<input id="surv-timepoint" type="number" min="0" step="any" value="12" class="field mt-1.5"></label>
+        </div>
+        <div class="mt-4 flex flex-wrap gap-2">
+          <button class="action" data-action="survival" type="button">計算 Kaplan–Meier 並繪製存活曲線</button>
+          <button class="secondary" data-action="logrank" type="button">執行 Log-rank 檢定</button>
+        </div>
+        <div id="survival-result" class="mt-5"></div>
+        <div id="logrank-result" class="mt-5"></div>
+      </section>
+
+      <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="mb-5">
+          <h2 class="text-lg font-semibold">Cox 比例風險迴歸</h2>
+          <p class="mt-1 text-sm text-slate-500">共變數可為數值或類別欄位；類別以參考組虛擬變項編碼，結果回報 HR、95% CI、z、p 值、概似比檢定、concordance 與 Schoenfeld 比例風險診斷。</p>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <label class="text-sm font-medium text-slate-600">存活時間<select id="cox-time" class="field mt-1.5"></select></label>
+          <label class="text-sm font-medium text-slate-600">事件狀態欄<select id="cox-event" class="field mt-1.5"></select></label>
+          <label class="text-sm font-medium text-slate-600">事件發生的欄位值<select id="cox-event-value" class="field mt-1.5"></select></label>
+        </div>
+        <fieldset class="mt-4">
+          <legend class="mb-2 text-sm font-medium text-slate-600">模型共變數（可複選）</legend>
+          <div id="cox-covariates" class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3"></div>
+        </fieldset>
+        <button class="action mt-4" data-action="cox" type="button">估計 Cox 模型</button>
+        <div id="cox-result" class="mt-5"></div>
+      </section>
+
+      <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="mb-5">
+          <h2 class="text-lg font-semibold">投稿級 seaborn 圖表</h2>
+          <p class="mt-1 text-sm text-slate-500">調整圖型、字型、字級、軸範圍與刻度後預覽；另可匯出 600 dpi PNG 或向量 SVG。</p>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <label class="text-sm font-medium text-slate-600">圖型<select id="plot-kind" class="field mt-1.5"><option value="box">盒鬚圖</option><option value="scatter">散佈圖</option><option value="bar">長條圖（平均值 ± 95% CI）</option></select></label>
+          <label class="text-sm font-medium text-slate-600">X 軸<select id="plot-x" class="field mt-1.5"></select></label>
+          <label class="text-sm font-medium text-slate-600">Y 軸<select id="plot-y" class="field mt-1.5"></select></label>
+          <label class="text-sm font-medium text-slate-600">顏色分組（選填）<select id="plot-hue" class="field mt-1.5"></select></label>
+          <label class="text-sm font-medium text-slate-600">圖表標題<input id="plot-title" class="field mt-1.5" placeholder="可不填"></label>
+          <label class="text-sm font-medium text-slate-600">X 軸標籤<input id="plot-xlabel" class="field mt-1.5"></label>
+          <label class="text-sm font-medium text-slate-600">Y 軸標籤<input id="plot-ylabel" class="field mt-1.5"></label>
+          <label class="text-sm font-medium text-slate-600">字型<select id="plot-font" class="field mt-1.5"></select></label>
+          <label class="text-sm font-medium text-slate-600">字級（6–36 pt）<input id="plot-font-size" type="number" min="6" max="36" step="1" value="11" class="field mt-1.5"></label>
+          <label class="text-sm font-medium text-slate-600">配色<select id="plot-palette" class="field mt-1.5"><option value="deep">Deep</option><option value="muted">Muted</option><option value="pastel">Pastel</option><option value="bright">Bright</option><option value="dark">Dark</option><option value="colorblind">Colorblind</option></select></label>
+          <label class="text-sm font-medium text-slate-600">X 軸下限<input id="plot-x-min" type="number" step="any" class="field mt-1.5" placeholder="自動"></label>
+          <label class="text-sm font-medium text-slate-600">X 軸上限<input id="plot-x-max" type="number" step="any" class="field mt-1.5" placeholder="自動"></label>
+          <label class="text-sm font-medium text-slate-600">X 軸刻度間距<input id="plot-x-step" type="number" min="0" step="any" class="field mt-1.5" placeholder="自動"></label>
+          <label class="text-sm font-medium text-slate-600">Y 軸下限<input id="plot-y-min" type="number" step="any" class="field mt-1.5" placeholder="自動"></label>
+          <label class="text-sm font-medium text-slate-600">Y 軸上限<input id="plot-y-max" type="number" step="any" class="field mt-1.5" placeholder="自動"></label>
+          <label class="text-sm font-medium text-slate-600">Y 軸刻度間距<input id="plot-y-step" type="number" min="0" step="any" class="field mt-1.5" placeholder="自動"></label>
+        </div>
+        <div class="mt-5 flex flex-wrap gap-2">
+          <button id="plot-preview-button" class="action" type="button">更新圖表預覽</button>
+          <button id="download-png-button" class="secondary" type="button">下載高解析度 PNG</button>
+          <button id="download-svg-button" class="secondary" type="button">下載 SVG</button>
+        </div>
+        <p id="plot-message" role="status" aria-live="polite" class="mt-3 min-h-5 text-sm text-slate-500"></p>
+        <div class="mt-3 overflow-x-auto rounded-xl border border-slate-200 bg-white p-2"><img id="plot-preview" alt="seaborn 圖表預覽" class="mx-auto hidden max-h-[34rem] max-w-full object-contain"></div>
+      </section>
+        </div>
+    <footer class="mt-8 border-t border-slate-200 pt-4 text-xs leading-5 text-slate-500">
+    檢定以 SciPy、pandas 與 lifelines 計算；圖表使用 seaborn／Matplotlib。ANOVA 與非母數事後兩兩比較未自動執行；Cox 比例風險診斷仍需結合圖形與研究設計判讀。請在投稿前確認時間單位、事件編碼、假設、缺失值處理與多重比較校正。
+    </footer>
+      </section>
+    </main>
+    <footer class="mt-8 border-t border-slate-200 pt-4 text-xs leading-5 text-slate-500">
+      範例資料為模擬銷售紀錄。匯入資料只在目前瀏覽器記憶體中處理，不會上傳；Tailwind CSS 與 Chart.js 由 CDN 載入。
+      CSV 欄位格式：<code class="rounded bg-slate-100 px-1 py-0.5">日期,類別,金額</code>（日期建議使用 YYYY-MM-DD）。
+    </footer>
+  </div>
+
+  <script>
+    const categories = [
+      { name: '電子產品', values: [58000, 62000, 61000, 72000, 76000, 81000, 89000, 85000, 94000, 101000, 110000, 125000] },
+      { name: '居家生活', values: [32000, 35000, 37000, 39000, 42000, 45000, 47000, 48000, 52000, 55000, 59000, 64000] },
+      { name: '服飾配件', values: [24000, 26000, 25000, 28000, 30000, 31000, 33000, 35000, 37000, 38000, 41000, 45000] },
+      { name: '食品飲料', values: [18000, 19000, 21000, 22000, 23000, 24000, 25000, 26000, 28000, 29000, 31000, 33000] }
+    ];
+    const demoData = categories.flatMap(({ name, values }, categoryIndex) => values.map((amount, index) => {
+      const month = index + 1;
+      const day = month === 2 && categoryIndex === 3 ? 28 : (categoryIndex + 1) * 7 + 1;
+      return {
+      date: `2025-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+      category: name,
+      amount
+      };
+    }));
+    let records = demoData;
+    let trendChart;
+    let categoryChart;
+    let shareChart;
+    const money = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 0 });
+    const chartPalettes = {
+      indigo: ['#4f46e5', '#06b6d4', '#f59e0b', '#ec4899', '#10b981', '#8b5cf6', '#f97316', '#64748b'],
+      ocean: ['#0369a1', '#0891b2', '#4f46e5', '#0d9488', '#2563eb', '#14b8a6', '#64748b', '#1d4ed8'],
+      sunset: ['#ea580c', '#e11d48', '#f59e0b', '#9333ea', '#f97316', '#be123c', '#64748b', '#7c2d12'],
+      forest: ['#15803d', '#0f766e', '#84cc16', '#a16207', '#059669', '#65a30d', '#475569', '#166534'],
+      berry: ['#9333ea', '#db2777', '#4f46e5', '#e11d48', '#a21caf', '#7c3aed', '#c026d3', '#64748b'],
+      monochrome: ['#0f172a', '#334155', '#475569', '#64748b', '#94a3b8', '#cbd5e1', '#1e293b', '#e2e8f0']
+    };
+    const defaultChartTitles = {
+      trend: '每月銷售趨勢',
+      category: '各類別銷售比較',
+      share: '類別營收佔比'
+    };
+
+    const byId = id => document.getElementById(id);
+    const formatMoney = value => `NT$ ${money.format(value)}`;
+
+    function filteredRecords() {
+      const from = byId('date-from').value;
+      const to = byId('date-to').value;
+      const category = byId('category-filter').value;
+      return records.filter(record =>
+        (!from || record.date >= from) &&
+        (!to || record.date <= to) &&
+        (!category || record.category === category)
+      );
+    }
+
+    function updateDashboard() {
+      const selected = filteredRecords();
+      const total = selected.reduce((sum, record) => sum + record.amount, 0);
+      const maximum = selected.reduce((best, record) => !best || record.amount > best.amount ? record : best, null);
+      byId('kpi-count').textContent = selected.length.toLocaleString('zh-TW');
+      byId('kpi-total').textContent = formatMoney(total);
+      byId('kpi-average').textContent = formatMoney(selected.length ? total / selected.length : 0);
+      byId('kpi-maximum').textContent = maximum ? formatMoney(maximum.amount) : '—';
+      byId('kpi-maximum-detail').textContent = maximum ? `${maximum.date} · ${maximum.category}` : '目前篩選中沒有紀錄';
+
+      const monthly = new Map();
+      const byCategory = new Map();
+      selected.forEach(record => {
+        const month = record.date.slice(0, 7);
+        monthly.set(month, (monthly.get(month) || 0) + record.amount);
+        byCategory.set(record.category, (byCategory.get(record.category) || 0) + record.amount);
+      });
+      const months = [...monthly.keys()].sort();
+      const categoryNames = [...byCategory.keys()].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+      const categoryValues = categoryNames.map(name => byCategory.get(name));
+
+      if (!trendChart) {
+        trendChart = new Chart(byId('trend-chart'), {
+          type: 'line',
+          data: { labels: months, datasets: [{ label: '銷售金額', data: months.map(month => monthly.get(month)), borderColor: '#4f46e5', backgroundColor: 'rgba(79, 70, 229, 0.12)', fill: true, tension: 0.35, pointRadius: 3, pointHoverRadius: 5 }] },
+          options: chartOptions('金額', readDashboardChartSettings())
+        });
+        categoryChart = new Chart(byId('category-chart'), {
+          type: 'bar',
+          data: { labels: categoryNames, datasets: [{ label: '銷售金額', data: categoryValues, backgroundColor: categoryNames.map((_, i) => chartPalettes.indigo[i % chartPalettes.indigo.length]), borderRadius: 7 }] },
+          options: chartOptions('金額', readDashboardChartSettings())
+        });
+        shareChart = new Chart(byId('share-chart'), {
+          type: 'doughnut',
+          data: { labels: categoryNames, datasets: [{ data: categoryValues, backgroundColor: categoryNames.map((_, i) => chartPalettes.indigo[i % chartPalettes.indigo.length]), borderWidth: 0, hoverOffset: 6 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 18 } }, tooltip: { callbacks: { label: context => `${context.label}：${formatMoney(context.raw)}（${total ? (context.raw / total * 100).toFixed(1) : '0.0'}%）` } } } }
+        });
+      } else {
+        trendChart.data.labels = months;
+        trendChart.data.datasets[0].data = months.map(month => monthly.get(month));
+        trendChart.update();
+        categoryChart.data.labels = categoryNames;
+        categoryChart.data.datasets[0].data = categoryValues;
+        categoryChart.data.datasets[0].backgroundColor = categoryNames.map((_, i) => chartPalettes.indigo[i % chartPalettes.indigo.length]);
+        categoryChart.update();
+        shareChart.data.labels = categoryNames;
+        shareChart.data.datasets[0].data = categoryValues;
+        shareChart.data.datasets[0].backgroundColor = categoryNames.map((_, i) => chartPalettes.indigo[i % chartPalettes.indigo.length]);
+        shareChart.update();
+      }
+      applyDashboardChartSettings();
+    }
+
+    function readDashboardChartSettings() {
+      const settings = {
+        font: byId('sales-chart-font').value,
+        fontSize: Number(byId('sales-chart-font-size').value),
+        palette: byId('sales-chart-palette').value,
+        accent: byId('sales-chart-accent').value,
+        height: Number(byId('sales-chart-height').value),
+        xLabel: byId('sales-x-label').value.trim(),
+        yLabel: byId('sales-y-label').value.trim(),
+        xStep: Number(byId('sales-x-step').value),
+        yMin: byId('sales-y-min').value === '' ? undefined : Number(byId('sales-y-min').value),
+        yMax: byId('sales-y-max').value === '' ? undefined : Number(byId('sales-y-max').value),
+        yStep: byId('sales-y-step').value === '' ? undefined : Number(byId('sales-y-step').value)
+      };
+      const valid = settings.fontSize >= 8 && settings.fontSize <= 24 &&
+        settings.height >= 240 && settings.height <= 600 &&
+        Number.isInteger(settings.xStep) && settings.xStep >= 1 && settings.xStep <= 24 &&
+        (settings.yMin === undefined || Number.isFinite(settings.yMin)) &&
+        (settings.yMax === undefined || Number.isFinite(settings.yMax)) &&
+        (settings.yStep === undefined || (Number.isFinite(settings.yStep) && settings.yStep > 0)) &&
+        (settings.yMin === undefined || settings.yMax === undefined || settings.yMin < settings.yMax);
+      if (!valid) {
+        byId('sales-chart-message').textContent = '設定無效：請確認字級、高度、刻度間距為有效範圍，且 Y 軸下限小於上限。';
+        byId('sales-chart-message').className = 'px-5 pb-4 text-sm text-rose-600';
+        return null;
+      }
+      byId('sales-chart-message').textContent = '';
+      byId('sales-chart-message').className = 'px-5 pb-4 text-sm text-slate-500';
+      return settings;
+    }
+
+    function hexToRgba(hex, alpha) {
+      const value = hex.slice(1);
+      const red = parseInt(value.slice(0, 2), 16);
+      const green = parseInt(value.slice(2, 4), 16);
+      const blue = parseInt(value.slice(4, 6), 16);
+      return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
+    }
+
+    function chartOptions(axisTitle, settings) {
+      return {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { intersect: false, mode: 'index' },
+        font: { family: settings.font, size: settings.fontSize },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            titleFont: { family: settings.font, size: settings.fontSize },
+            bodyFont: { family: settings.font, size: settings.fontSize },
+            callbacks: { label: context => ` ${formatMoney(context.raw)}` }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: settings.yMin === undefined && settings.yMax === undefined,
+            min: settings.yMin,
+            max: settings.yMax,
+            title: { display: Boolean(settings.yLabel || axisTitle), text: settings.yLabel || axisTitle, font: { family: settings.font, size: settings.fontSize } },
+            ticks: {
+              stepSize: settings.yStep,
+              font: { family: settings.font, size: settings.fontSize },
+              callback: value => `${Number(value) / 1000}k`
+            },
+            grid: { color: '#f1f5f9' }
+          },
+          x: {
+            title: { display: Boolean(settings.xLabel), text: settings.xLabel, font: { family: settings.font, size: settings.fontSize } },
+            ticks: {
+              font: { family: settings.font, size: settings.fontSize },
+              callback(value, index) {
+                return index % settings.xStep === 0 ? this.getLabelForValue(value) : '';
+              }
+            },
+            grid: { display: false }
+          }
+        }
+      };
+    }
+
+    function applyDashboardChartSettings() {
+      const settings = readDashboardChartSettings();
+      if (!settings) return;
+      const colors = [...chartPalettes[settings.palette]];
+      colors[0] = settings.accent;
+      document.querySelectorAll('.chart-wrap').forEach(element => {
+        element.style.height = `${settings.height}px`;
+      });
+
+      const titles = {};
+      ['trend', 'category', 'share'].forEach(kind => {
+        const title = byId(`sales-title-${kind}`).value.trim() || defaultChartTitles[kind];
+        titles[kind] = title;
+        byId(`sales-chart-heading-${kind}`).textContent = title;
+        byId(`sales-chart-heading-${kind}`).style.fontFamily = settings.font;
+        byId(`sales-chart-heading-${kind}`).style.fontSize = `${settings.fontSize + 2}px`;
+      });
+
+      const chartConfigs = [
+        { chart: trendChart, kind: 'trend', scale: true },
+        { chart: categoryChart, kind: 'category', scale: true },
+        { chart: shareChart, kind: 'share', scale: false }
+      ];
+      chartConfigs.forEach(({ chart, kind, scale }) => {
+        chart.options.font = { family: settings.font, size: settings.fontSize };
+        chart.options.plugins.legend = {
+          ...chart.options.plugins.legend,
+          display: kind === 'share',
+          position: 'bottom',
+          labels: { usePointStyle: true, padding: 18, color: '#475569', font: { family: settings.font, size: settings.fontSize } }
+        };
+        chart.options.plugins.tooltip.titleFont = { family: settings.font, size: settings.fontSize };
+        chart.options.plugins.tooltip.bodyFont = { family: settings.font, size: settings.fontSize };
+
+        if (kind === 'trend') {
+          chart.data.datasets[0].borderColor = settings.accent;
+          chart.data.datasets[0].backgroundColor = hexToRgba(settings.accent, 0.14);
+          chart.data.datasets[0].pointBackgroundColor = settings.accent;
+        } else {
+          chart.data.datasets[0].backgroundColor = chart.data.labels.map((_, index) => colors[index % colors.length]);
+        }
+
+        if (scale) {
+          chart.options.scales = chartOptions(settings.yLabel, settings).scales;
+          chart.options.scales.y.title.text = settings.yLabel || '銷售金額（NT$）';
+          chart.options.scales.x.title.text = settings.xLabel || (kind === 'trend' ? '月份' : '產品類別');
+          if (kind === 'category' && chart.data.labels.length) {
+            chart.options.scales.x.ticks.maxRotation = 45;
+          }
+        }
+        chart.update();
+      });
+    }
+
+    function refreshCategoryOptions() {
+      const select = byId('category-filter');
+      const previous = select.value;
+      const names = [...new Set(records.map(record => record.category))].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+      select.replaceChildren(new Option('所有類別', ''), ...names.map(name => new Option(name, name)));
+      select.value = names.includes(previous) ? previous : '';
+    }
+
+    function resetDateRange() {
+      const dates = records.map(record => record.date).sort();
+      byId('date-from').value = dates[0] || '';
+      byId('date-to').value = dates.at(-1) || '';
+    }
+
+    function parseCsvRows(text) {
+      const rows = [];
+      let row = [];
+      let field = '';
+      let quoted = false;
+      const source = text.replace(/^\uFEFF/, '');
+      for (let i = 0; i < source.length; i += 1) {
+        const char = source[i];
+        if (quoted) {
+          if (char === '"' && source[i + 1] === '"') {
+            field += '"';
+            i += 1;
+          } else if (char === '"') {
+            quoted = false;
+          } else {
+            field += char;
+          }
+        } else if (char === '"' && field.length === 0) {
+          quoted = true;
+        } else if (char === ',') {
+          row.push(field);
+          field = '';
+        } else if (char === '\n' || char === '\r') {
+          if (char === '\r' && source[i + 1] === '\n') i += 1;
+          row.push(field);
+          if (row.some(value => value.trim() !== '')) rows.push(row);
+          row = [];
+          field = '';
+        } else {
+          field += char;
+        }
+      }
+      if (quoted) throw new Error('CSV 引號格式不完整。');
+      row.push(field);
+      if (row.some(value => value.trim() !== '')) rows.push(row);
+      return rows;
+    }
+
+    function salesColumnIndexes(headerRow) {
+      const headers = headerRow.map(value => String(value).trim().toLowerCase());
+      const findColumn = aliases => headers.findIndex(header => aliases.includes(header));
+      const dateIndex = findColumn(['日期', 'date']);
+      const categoryIndex = findColumn(['類別', '分類', 'category']);
+      const amountIndex = findColumn(['金額', '銷售額', 'amount', 'sales', 'revenue']);
+      return [dateIndex, categoryIndex, amountIndex].includes(-1) ? null : { dateIndex, categoryIndex, amountIndex };
+    }
+
+    function recordsFromRows(rows, excelDates = false) {
+      if (rows.length < 2) throw new Error('檔案沒有可匯入的資料列。');
+      const columns = salesColumnIndexes(rows[0]);
+      if (!columns) {
+        throw new Error('找不到必要欄位。請使用「日期、類別、金額」或 date、category、amount。');
+      }
+
+      const { dateIndex, categoryIndex, amountIndex } = columns;
+      const imported = [];
+      rows.slice(1).forEach((values, index) => {
+        if (!values.some(value => String(value ?? '').trim() !== '')) return;
+        const line = index + 2;
+        const dateValue = values[dateIndex];
+        const category = String(values[categoryIndex] ?? '').trim();
+        const amountValue = String(values[amountIndex] ?? '').trim().replace(/,/g, '').replace(/^(NTD|NT\$|\$)/i, '').trim();
+        let isoDate = '';
+        if (dateValue instanceof Date && !Number.isNaN(dateValue.getTime())) {
+          isoDate = `${dateValue.getUTCFullYear()}-${String(dateValue.getUTCMonth() + 1).padStart(2, '0')}-${String(dateValue.getUTCDate()).padStart(2, '0')}`;
+        } else if (excelDates && typeof dateValue === 'number' && Number.isFinite(dateValue) && window.XLSX?.SSF) {
+          const dateParts = window.XLSX.SSF.parse_date_code(dateValue);
+          if (dateParts) isoDate = `${dateParts.y}-${String(dateParts.m).padStart(2, '0')}-${String(dateParts.d).padStart(2, '0')}`;
+        } else {
+          const dateText = String(dateValue ?? '').trim();
+          const slashDate = dateText.match(/^(\d{4})[/.](\d{1,2})[/.](\d{1,2})$/);
+          isoDate = /^\d{4}-\d{2}-\d{2}$/.test(dateText) ? dateText : slashDate
+            ? `${slashDate[1]}-${slashDate[2].padStart(2, '0')}-${slashDate[3].padStart(2, '0')}`
+            : (() => {
+            const parsed = new Date(dateText);
+            return Number.isNaN(parsed.getTime()) ? '' : parsed.toISOString().slice(0, 10);
+          })();
+        }
+        const amount = Number(amountValue);
+        const parsedISODate = isoDate ? new Date(`${isoDate}T00:00:00Z`) : null;
+        if (!isoDate || Number.isNaN(parsedISODate.getTime()) || parsedISODate.toISOString().slice(0, 10) !== isoDate || !category || !amountValue || !Number.isFinite(amount)) {
+          throw new Error(`第 ${line} 列日期、類別或金額無效，請修正後重新匯入。`);
+        }
+        imported.push({ date: isoDate, category, amount });
+      });
+      if (!imported.length) throw new Error('檔案沒有可匯入的資料列。');
+      return imported;
+    }
+
+    function parseCSV(text) {
+      return recordsFromRows(parseCsvRows(text));
+    }
+
+    async function parseSalesFile(file) {
+      const isExcel = /\.(xlsx|xls)$/i.test(file.name);
+      if (!isExcel) {
+        const bytes = await file.arrayBuffer();
+        let text;
+        try {
+          text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+        } catch {
+          try {
+            text = new TextDecoder('big5', { fatal: true }).decode(bytes);
+          } catch {
+            throw new Error('CSV 編碼無法辨識，請另存為 UTF-8 或 Big5 格式。');
+          }
+        }
+        return parseCSV(text);
+      }
+
+      if (!window.XLSX) throw new Error('Excel 解析程式載入失敗，請確認網路連線後重新整理頁面。');
+      const workbook = window.XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
+      for (const sheetName of workbook.SheetNames) {
+        const rows = window.XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { header: 1, raw: true, defval: '' });
+        if (rows.length && salesColumnIndexes(rows[0])) {
+          return recordsFromRows(rows, true);
+        }
+      }
+      throw new Error('Excel 工作表中找不到必要欄位。請使用「日期、類別、金額」或 date、category、amount。');
+    }
+
+    byId('upload-button').addEventListener('click', () => byId('csv-file').click());
+    byId('csv-file').addEventListener('change', async event => {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const imported = await parseSalesFile(file);
+        records = imported;
+        refreshCategoryOptions();
+        byId('category-filter').value = '';
+        resetDateRange();
+        byId('data-source').textContent = `目前資料：${file.name}（${records.length.toLocaleString('zh-TW')} 筆）`;
+        byId('status-message').textContent = `已匯入 ${records.length.toLocaleString('zh-TW')} 筆資料，圖表已更新。`;
+        byId('status-message').className = 'mt-3 min-h-5 text-sm text-slate-500';
+        updateDashboard();
+      } catch (error) {
+        byId('status-message').textContent = `匯入失敗：${error.message}`;
+        byId('status-message').className = 'mt-3 min-h-5 text-sm text-rose-600';
+      } finally {
+        event.target.value = '';
+      }
+    });
+
+    const defaultSalesChartSettings = {
+      'sales-title-trend': '每月銷售趨勢',
+      'sales-title-category': '各類別銷售比較',
+      'sales-title-share': '類別營收佔比',
+      'sales-chart-font': 'system-ui',
+      'sales-chart-font-size': '12',
+      'sales-chart-palette': 'indigo',
+      'sales-chart-accent': '#4f46e5',
+      'sales-chart-height': '288',
+      'sales-x-label': '月份／產品類別',
+      'sales-y-label': '銷售金額（NT$）',
+      'sales-x-step': '1',
+      'sales-y-min': '',
+      'sales-y-max': '',
+      'sales-y-step': ''
+    };
+    Object.keys(defaultSalesChartSettings).forEach(id => {
+      byId(id).addEventListener('input', updateDashboard);
+      byId(id).addEventListener('change', updateDashboard);
+    });
+    byId('sales-chart-reset').addEventListener('click', () => {
+      Object.entries(defaultSalesChartSettings).forEach(([id, value]) => { byId(id).value = value; });
+      updateDashboard();
+    });
+
+    ['date-from', 'date-to', 'category-filter'].forEach(id => {
+      byId(id).addEventListener('change', () => {
+        byId('status-message').textContent = '';
+        byId('status-message').className = 'mt-3 min-h-5 text-sm text-slate-500';
+        updateDashboard();
+      });
+    });
+
+    refreshCategoryOptions();
+    resetDateRange();
+    updateDashboard();
+  </script>
+  <script>
+    (() => {
+    const $ = id => document.getElementById(id);
+    let columns = [];
+    let fontNames = [];
+    let datasetRows = 0;
+    let missingRows = 0;
+
+    async function api(path, body) {
+      const response = await fetch(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        body: JSON.stringify(body)
+      });
+      if (!response.ok) {
+        let detail = `服務回應錯誤（${response.status}）。`;
+        try { detail = (await response.json()).error || detail; } catch (_) {}
+        throw new Error(detail);
+      }
+      return response;
+    }
+
+    function setMessage(message, isError = false) {
+      $('global-message').textContent = message;
+      $('global-message').className = `mt-3 min-h-5 text-sm ${isError ? 'text-rose-600' : 'text-emerald-700'}`;
+    }
+
+    function replaceOptions(element, entries, placeholder, preferred = '', selectFirst = true) {
+      element.replaceChildren(new Option(placeholder, ''));
+      entries.forEach(entry => element.add(new Option(entry.label, entry.value)));
+      if (preferred && [...element.options].some(option => option.value === preferred)) element.value = preferred;
+      else if (entries.length && selectFirst) element.selectedIndex = 1;
+    }
+
+    function optionsFor(kind) {
+      return columns.filter(column => !kind || column.kind === kind).map(column => ({ value: column.name, label: column.name }));
+    }
+
+    function populateColumnSelectors() {
+      const all = optionsFor();
+      const numeric = optionsFor('numeric');
+      const categorical = optionsFor('categorical');
+      for (const id of ['desc-value', 'compare-value', 'corr-x', 'corr-y', 'surv-time', 'cox-time', 'plot-y']) {
+        const previous = $(id).value;
+        const entries = id === 'surv-time' || id === 'cox-time' ? numeric : numeric;
+        replaceOptions($(id), entries, '請選擇數值欄位', previous);
+      }
+      for (const id of ['desc-group', 'compare-group', 'chi-row', 'chi-column', 'surv-event', 'surv-group', 'cox-event', 'plot-hue']) {
+        const optional = id === 'desc-group' || id === 'surv-group' || id === 'plot-hue';
+        replaceOptions($(id), all, optional ? '不分組' : '請選擇欄位', $(id).value, !optional);
+      }
+      const previousPlotX = $('plot-x').value;
+      replaceOptions($('plot-x'), all, '請選擇 X 軸', previousPlotX);
+      if (!$('plot-x').value) $('plot-x').value = categorical[0]?.value || all[0]?.value || '';
+      if (!$('chi-row').value) $('chi-row').value = categorical[0]?.value || all[0]?.value || '';
+      if (!$('chi-column').value || $('chi-column').value === $('chi-row').value) {
+        $('chi-column').value = categorical.find(column => column.value !== $('chi-row').value)?.value || '';
+      }
+      if (!$('corr-y').value || $('corr-y').value === $('corr-x').value) {
+        $('corr-y').value = numeric.find(column => column.value !== $('corr-x').value)?.value || '';
+      }
+      if (!$('compare-group').value) $('compare-group').value = categorical[0]?.value || all[0]?.value || '';
+      populateEventValueSelectors();
+      renderCovariates();
+      updatePlotControls();
+    }
+
+    function populateEventValueSelectors() {
+      for (const [sourceId, targetId] of [['surv-event', 'surv-event-value'], ['cox-event', 'cox-event-value']]) {
+        const column = columns.find(item => item.name === $(sourceId).value);
+        const values = column?.values || [];
+        const previous = $(targetId).value;
+        replaceOptions($(targetId), values.map(value => ({ value, label: value })), '選擇事件發生值', previous);
+        if (!$(targetId).value && values.includes('1')) $(targetId).value = '1';
+        else if (!$(targetId).value && values.includes('1:DECEASED')) $(targetId).value = '1:DECEASED';
+      }
+    }
+
+    function renderCovariates() {
+      const container = $('cox-covariates');
+      const previous = new Set([...container.querySelectorAll('input:checked')].map(input => input.value));
+      container.replaceChildren();
+      columns.forEach((column, index) => {
+        const label = document.createElement('label');
+        label.className = 'flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700';
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.value = column.name;
+        input.checked = previous.has(column.name);
+        input.className = 'rounded border-slate-300 text-indigo-600';
+        const span = document.createElement('span');
+        span.textContent = `${column.name}${column.kind === 'numeric' ? ' · 數值' : ' · 類別'}`;
+        label.append(input, span);
+        container.append(label);
+      });
+    }
+
+    function renderColumnOverview() {
+      const container = $('column-overview');
+      container.replaceChildren();
+      const table = document.createElement('table');
+      table.className = 'min-w-full divide-y divide-slate-200 text-left text-xs';
+      const header = document.createElement('tr');
+      ['欄位', '型態', '缺失值', '類別數'].forEach(text => {
+        const th = document.createElement('th');
+        th.className = 'px-3 py-2 font-semibold text-slate-500';
+        th.textContent = text;
+        header.append(th);
+      });
+      const thead = document.createElement('thead');
+      thead.append(header);
+      const tbody = document.createElement('tbody');
+      columns.forEach(column => {
+        const tr = document.createElement('tr');
+        [column.name, column.kind === 'numeric' ? '數值' : '類別', column.missing.toLocaleString('zh-TW'), column.unique_count.toLocaleString('zh-TW')].forEach(value => {
+          const td = document.createElement('td');
+          td.className = 'px-3 py-2 text-slate-700';
+          td.textContent = value;
+          tr.append(td);
+        });
+        tbody.append(tr);
+      });
+      table.append(thead, tbody);
+      container.append(table);
+      container.classList.remove('hidden');
+    }
+
+    function showResults(targetId, title, rows, extra = []) {
+      const target = $(targetId);
+      target.replaceChildren();
+      const heading = document.createElement('h3');
+      heading.className = 'mb-3 text-sm font-semibold text-slate-800';
+      heading.textContent = title;
+      const grid = document.createElement('dl');
+      grid.className = 'grid gap-2 sm:grid-cols-2 lg:grid-cols-4';
+      rows.forEach(([label, value]) => {
+        const cell = document.createElement('div');
+        cell.className = 'rounded-lg bg-slate-50 px-3 py-2';
+        const dt = document.createElement('dt');
+        dt.className = 'text-xs text-slate-500';
+        dt.textContent = label;
+        const dd = document.createElement('dd');
+        dd.className = 'result-value mt-1 text-sm font-semibold text-slate-900';
+        dd.textContent = value == null ? '—' : String(value);
+        cell.append(dt, dd);
+        grid.append(cell);
+      });
+      target.append(heading, grid);
+      extra.forEach(node => target.append(node));
+    }
+
+    function fmt(value, digits = 4) {
+      if (value == null || !Number.isFinite(Number(value))) return '—';
+      return Number(value).toLocaleString('en-US', { maximumFractionDigits: digits });
+    }
+
+    function fmtP(value) {
+      if (value == null || !Number.isFinite(Number(value))) return '—';
+      const number = Number(value);
+      if (number === 0) return '< 1e-16';
+      return number < 0.0001 ? number.toExponential(6) : number.toFixed(6);
+    }
+
+    function dfText(df) {
+      return Array.isArray(df) ? `${fmt(df[0], 0)}, ${fmt(df[1], 0)}` : df == null ? '—' : fmt(df, 2);
+    }
+
+    function tableFromRows(headers, rows) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'mt-4 overflow-x-auto rounded-lg border border-slate-200';
+      const table = document.createElement('table');
+      table.className = 'min-w-full divide-y divide-slate-200 text-left text-sm';
+      const head = document.createElement('thead');
+      const heading = document.createElement('tr');
+      headers.forEach(text => {
+        const th = document.createElement('th');
+        th.className = 'whitespace-nowrap bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-500';
+        th.textContent = text;
+        heading.append(th);
+      });
+      head.append(heading);
+      const body = document.createElement('tbody');
+      rows.forEach(row => {
+        const tr = document.createElement('tr');
+        row.forEach(value => {
+          const td = document.createElement('td');
+          td.className = 'whitespace-nowrap px-3 py-2 text-slate-700';
+          td.textContent = value == null ? '—' : String(value);
+          tr.append(td);
+        });
+        body.append(tr);
+      });
+      table.append(head, body);
+      wrapper.append(table);
+      return wrapper;
+    }
+
+    async function runAnalysis(action, endpoint, payload, render) {
+      const button = document.querySelector(`[data-action="${action}"]`);
+      button.disabled = true;
+      button.classList.add('opacity-60');
+      try {
+        const response = await api(endpoint, payload);
+        render(await response.json());
+        setMessage('分析完成。');
+      } catch (error) {
+        setMessage(error.message, true);
+      } finally {
+        button.disabled = false;
+        button.classList.remove('opacity-60');
+      }
+    }
+
+    function renderDescriptive(result) {
+      const item = result.overall;
+      const rows = [
+        ['變項', result.column], ['n', item.n], ['缺失值', item.missing],
+        ['平均值', fmt(item.mean)], ['標準差（SD）', fmt(item.sd)], ['標準誤（SE）', fmt(item.se)],
+        ['中位數', fmt(item.median)], ['Q1', fmt(item.q1)], ['Q3', fmt(item.q3)],
+        ['最小值', fmt(item.min)], ['最大值', fmt(item.max)]
+      ];
+      const extra = result.grouped.length ? [tableFromRows(
+        ['組別', 'n', '平均值', 'SD', '中位數', 'Q1', 'Q3', '最小值', '最大值'],
+        result.grouped.map(row => [row.group, row.n, fmt(row.mean), fmt(row.sd), fmt(row.median), fmt(row.q1), fmt(row.q3), fmt(row.min), fmt(row.max)])
+      )] : [];
+      showResults('descriptive-result', '描述統計摘要', rows, extra);
+    }
+
+    function renderContinuous(result) {
+      const rows = [
+        ['檢定', result.test], [result.statistic_name, fmt(result.statistic)], ['df', dfText(result.df)], ['p 值（雙尾）', fmtP(result.p)], ['有效樣本數', result.n]
+      ];
+      if (result.estimate != null) rows.push([result.estimate_name, fmt(result.estimate)], ['標準誤', fmt(result.standard_error)], ['平均差 95% CI', result.ci95.map(value => fmt(value)).join(' 至 ')]);
+      if (result.eta_squared != null) rows.push(['η²', fmt(result.eta_squared)]);
+      if (result.method) rows.push(['計算方法', result.method]);
+      showResults('continuous-result', '組間檢定結果', rows, [tableFromRows(
+        ['組別', 'n', '平均值', 'SD', '中位數'],
+        result.groups.map(row => [row.name, row.n, fmt(row.mean), fmt(row.sd), fmt(row.median)])
+      )]);
+    }
+
+    function renderChiSquare(result) {
+      const rows = [
+        ['檢定', result.test], ['χ²', fmt(result.statistic)], ['df', result.df], ['p 值', fmtP(result.p)],
+        ['樣本數', result.n], ['連續性校正', result.correction], ['預期次數 < 5 格數', result.expected_below_5], ['最小預期次數', fmt(result.min_expected)]
+      ];
+      const observedRows = result.table.rows.map((label, index) => [label, ...result.table.values[index].map(value => fmt(value, 0))]);
+      showResults('categorical-result', '卡方檢定結果', rows, [tableFromRows(['觀察值', ...result.table.columns], observedRows)]);
+    }
+
+    function renderCorrelation(result) {
+      const rows = [
+        ['檢定', result.test], [result.statistic_name, fmt(result.statistic)], ['t', fmt(result.t)], ['df', result.df],
+        ['p 值（雙尾）', fmtP(result.p)], ['有效配對數', result.n], ['缺失配對數', result.missing]
+      ];
+      if (result.ci95) rows.push(['r 的 95% CI', result.ci95.map(value => fmt(value)).join(' 至 ')]);
+      showResults('correlation-result', '相關分析結果', rows);
+    }
+
+    function renderSurvival(result) {
+      const target = $('survival-result');
+      const image = document.createElement('img');
+      image.src = result.image;
+      image.alt = 'Kaplan–Meier overall survival 曲線及 95% 信賴區間';
+      image.className = 'mt-4 max-h-[30rem] max-w-full';
+      const rows = [['分析', result.test], ['有效樣本數', result.n], ['事件數', result.events], ['設限數', result.censored], ['事件值', result.event_value]];
+      if (result.logrank) rows.push([`${result.logrank.test} χ²`, fmt(result.logrank.statistic)], ['log-rank df', result.logrank.df], ['log-rank p 值', fmtP(result.logrank.p)]);
+      showResults('survival-result', 'Overall survival 分析結果', rows, [
+        tableFromRows(['組別', 'n', '事件數', '中位存活時間', `${fmt(result.timepoint)} 時間點存活率`],
+          result.curves.map(row => [row.group, row.n, row.events, row.median_survival == null ? '未達中位數' : fmt(row.median_survival), `${fmt(row.survival_at_timepoint * 100, 2)}%`])),
+        image
+      ]);
+    }
+
+    function renderLogrank(result) {
+      showResults('logrank-result', 'Log-rank 檢定結果', [
+        ['檢定', result.test], ['χ²', fmt(result.statistic)], ['df', result.df], ['p 值', fmtP(result.p)],
+        ['組數', result.groups], ['有效樣本數', result.n], ['事件數', result.events], ['分組欄位', result.group_variable]
+      ]);
+    }
+
+    function renderCox(result) {
+      const rows = [
+        ['模型', result.test], ['有效樣本數', result.n], ['事件數', result.events], ['設限數', result.censored],
+        ['刪除列數（缺失值）', result.dropped_rows], ['Concordance index', fmt(result.concordance)], ['Log likelihood', fmt(result.log_likelihood)],
+        ['概似比 χ²', fmt(result.likelihood_ratio.statistic)], ['概似比 df', result.likelihood_ratio.df], ['概似比 p 值', fmtP(result.likelihood_ratio.p)]
+      ];
+      showResults('cox-result', 'Cox 迴歸結果', rows, [
+        tableFromRows(
+          ['共變數', 'coef', 'SE', 'z', 'p 值', 'HR', '95% CI 下限', '95% CI 上限'],
+          result.coefficients.map(row => [row.variable, fmt(row.coef), fmt(row.se), fmt(row.z), fmtP(row.p), fmt(row.hr), fmt(row.ci95_low), fmt(row.ci95_high)])
+        ),
+        tableFromRows(
+          ['比例風險診斷變項', 'Schoenfeld 檢定統計量', 'p 值'],
+          result.proportional_hazards_test.rows.map(row => [row.variable, fmt(row.test_statistic), fmtP(row.p)])
+        )
+      ]);
+    }
+
+    function survivalPayload(prefix) {
+      return {
+        time: $(`${prefix}-time`).value,
+        event: $(`${prefix}-event`).value,
+        event_value: $(`${prefix}-event-value`).value,
+        ...(prefix === 'surv' ? { timepoint: Number($('surv-timepoint').value) } : {})
+      };
+    }
+
+    function plotPayload() {
+      const payload = {
+        kind: $('plot-kind').value, x: $('plot-x').value, y: $('plot-y').value, hue: $('plot-hue').value,
+        title: $('plot-title').value, xlabel: $('plot-xlabel').value, ylabel: $('plot-ylabel').value,
+        font_family: $('plot-font').value, font_size: Number($('plot-font-size').value), palette: $('plot-palette').value
+      };
+      ['x-min', 'x-max', 'x-step', 'y-min', 'y-max', 'y-step'].forEach(key => {
+        const value = $(`plot-${key}`).value;
+        if (value !== '') payload[key.replace('-', '_')] = Number(value);
+      });
+      return payload;
+    }
+
+    function updatePlotControls() {
+      const kind = $('plot-kind').value;
+      const xColumn = columns.find(column => column.name === $('plot-x').value);
+      $('plot-x').disabled = false;
+      $('plot-y').disabled = false;
+      const numericXRange = kind === 'scatter' && xColumn?.kind === 'numeric';
+      $('plot-x-min').disabled = !numericXRange;
+      $('plot-x-max').disabled = !numericXRange;
+      $('plot-x-step').disabled = !numericXRange;
+    }
+
+    async function createPlot(format, download) {
+      const message = $('plot-message');
+      message.textContent = '正在使用 seaborn 繪圖…';
+      message.className = 'mt-3 min-h-5 text-sm text-slate-500';
+      try {
+        const response = await api(`/api/plot?format=${format}`, plotPayload());
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        if (download) {
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `statistical-plot.${format}`;
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } else {
+          const previous = $('plot-preview').dataset.url;
+          $('plot-preview').src = url;
+          $('plot-preview').classList.remove('hidden');
+          $('plot-preview').dataset.url = url;
+          if (previous) URL.revokeObjectURL(previous);
+        }
+        message.textContent = download ? `已產生 ${format.toUpperCase()} 圖檔。` : '圖表預覽已更新。';
+      } catch (error) {
+        message.textContent = error.message;
+        message.className = 'mt-3 min-h-5 text-sm text-rose-600';
+      }
+    }
+
+    $('analysis-upload-button').addEventListener('click', () => $('data-file').click());
+    $('data-file').addEventListener('change', async event => {
+      const file = event.target.files[0];
+      if (!file) return;
+      const status = $('dataset-status');
+      status.textContent = '正在本機讀取資料…';
+      const form = new FormData();
+      form.append('file', file);
+      try {
+        const response = await fetch('/api/upload', { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' }, body: form });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || `上傳失敗（${response.status}）。`);
+        columns = result.columns;
+        datasetRows = result.rows;
+        missingRows = result.missing_rows;
+        status.textContent = `目前資料：${result.filename}`;
+        $('dataset-shape').textContent = `${result.rows.toLocaleString('zh-TW')} 筆 × ${columns.length} 欄；${missingRows.toLocaleString('zh-TW')} 列含缺失值`;
+        $('drop-missing-button').disabled = missingRows === 0;
+        populateColumnSelectors();
+        renderColumnOverview();
+        setMessage('資料已載入本機分析服務。資料於閒置 1 小時後自動清除。');
+      } catch (error) {
+        status.textContent = '載入失敗。';
+        setMessage(error.message, true);
+      } finally {
+        event.target.value = '';
+      }
+    });
+
+    $('drop-missing-button').addEventListener('click', async () => {
+      if (!datasetRows || !missingRows) return;
+      if (!window.confirm(`將刪除 ${missingRows.toLocaleString('zh-TW')} 列含缺失值的資料；此動作只影響目前載入的資料集，原始檔案不會更動。要繼續嗎？`)) return;
+      const button = $('drop-missing-button');
+      button.disabled = true;
+      try {
+        const response = await api('/api/dataset/drop-missing', {});
+        const result = await response.json();
+        columns = result.columns;
+        datasetRows = result.rows;
+        missingRows = result.missing_rows;
+        $('dataset-shape').textContent = `${datasetRows.toLocaleString('zh-TW')} 筆 × ${columns.length} 欄；${missingRows.toLocaleString('zh-TW')} 列含缺失值`;
+        populateColumnSelectors();
+        renderColumnOverview();
+        setMessage(`已移除 ${result.removed_rows.toLocaleString('zh-TW')} 列含缺失值的資料；目前剩餘 ${datasetRows.toLocaleString('zh-TW')} 列。`);
+      } catch (error) {
+        setMessage(error.message, true);
+      } finally {
+        button.disabled = missingRows === 0;
+      }
+    });
+
+    document.querySelector('[data-action="descriptive"]').addEventListener('click', () =>
+      runAnalysis('descriptive', '/api/analyze/descriptive', { value: $('desc-value').value, group: $('desc-group').value }, renderDescriptive));
+
+    for (const [action, method] of [['welch', 'welch'], ['anova', 'anova'], ['mann-whitney', 'mann_whitney'], ['kruskal', 'kruskal']]) {
+      document.querySelector(`[data-action="${action}"]`).addEventListener('click', () =>
+        runAnalysis(action, '/api/analyze/continuous', { value: $('compare-value').value, group: $('compare-group').value, method }, renderContinuous));
+    }
+
+    document.querySelector('[data-action="categorical"]').addEventListener('click', () =>
+      runAnalysis('categorical', '/api/analyze/categorical', { row: $('chi-row').value, column: $('chi-column').value, correction: $('chi-correction').checked }, renderChiSquare));
+
+    for (const method of ['pearson', 'spearman']) {
+      document.querySelector(`[data-action="${method}"]`).addEventListener('click', () =>
+        runAnalysis(method, '/api/analyze/correlation', { x: $('corr-x').value, y: $('corr-y').value, method }, renderCorrelation));
+    }
+
+    document.querySelector('[data-action="survival"]').addEventListener('click', () =>
+      runAnalysis('survival', '/api/analyze/survival', { ...survivalPayload('surv'), group: $('surv-group').value, include_logrank: false }, renderSurvival));
+
+    document.querySelector('[data-action="logrank"]').addEventListener('click', () =>
+      runAnalysis('logrank', '/api/analyze/logrank', { ...survivalPayload('surv'), group: $('surv-group').value }, renderLogrank));
+
+    document.querySelector('[data-action="cox"]').addEventListener('click', () =>
+      runAnalysis('cox', '/api/analyze/cox', { ...survivalPayload('cox'), covariates: [...$('cox-covariates').querySelectorAll('input:checked')].map(input => input.value) }, renderCox));
+
+    $('surv-event').addEventListener('change', populateEventValueSelectors);
+    $('cox-event').addEventListener('change', populateEventValueSelectors);
+    $('plot-kind').addEventListener('change', updatePlotControls);
+    $('plot-x').addEventListener('change', updatePlotControls);
+    $('plot-preview-button').addEventListener('click', () => createPlot('png', false));
+    $('download-png-button').addEventListener('click', () => createPlot('png', true));
+    $('download-svg-button').addEventListener('click', () => createPlot('svg', true));
+
+    fetch('/api/fonts').then(response => response.json()).then(result => {
+      fontNames = result.fonts || [];
+      replaceOptions($('plot-font'), fontNames.map(name => ({ value: name, label: name })), '選擇已安裝字型');
+    }).catch(() => {
+      $('plot-message').textContent = '無法載入本機字型清單；請確認分析服務正在執行。';
+    });
+
+    updatePlotControls();
+    })();
+  </script>
+</body>
+</html>
