@@ -140,9 +140,17 @@ class AnalysisEndpointsTest(unittest.TestCase):
                 b'assets/vendor/xlsx.full.min.js',
                 b'assets/vendor/jstat.min.js',
                 b'assets/vendor/plotly-2.35.2.min.js',
+                b'assets/vendor/docx-8.5.0.umd.js',
             ):
                 self.assertIn(library, response.data)
             self.assertNotIn(b'https://', response.data)
+            for control in (
+                b'handover-open-button', b'handover-dialog', b'handover-report-editor',
+                b'handover-regenerate-button', b'handover-export-pdf-button',
+                b'handover-export-word-button', b'async function generateHandoverReport()',
+                b'async function exportHandoverWord()',
+            ):
+                self.assertIn(control, response.data)
             self.assertNotIn(b"fetch('/api/", response.data)
             self.assertIn("生統數據分析與繪圖平台".encode(), response.data)
             self.assertNotIn("銷售".encode(), response.data)

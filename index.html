@@ -9,6 +9,7 @@
   <script src="assets/vendor/xlsx.full.min.js"></script>
   <script src="assets/vendor/jstat.min.js"></script>
   <script src="assets/vendor/plotly-2.35.2.min.js"></script>
+  <script src="assets/vendor/docx-8.5.0.umd.js"></script>
   <style>
     body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
     .chart-wrap { position: relative; height: 18rem; }
@@ -19,6 +20,20 @@
     .secondary { border: 1px solid #cbd5e1; border-radius: .625rem; background: white; padding: .55rem .8rem; color: #334155; font-size: .8rem; font-weight: 600; }
     .secondary:hover { background: #f8fafc; }
     .result-value { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+    #handover-dialog { width: min(72rem, calc(100vw - 2rem)); max-width: none; max-height: 92vh; border: 0; border-radius: 1rem; padding: 0; box-shadow: 0 24px 80px #0f172a44; }
+    #handover-dialog::backdrop { background: #0f172a99; }
+    #handover-report-editor { min-height: 24rem; max-height: 58vh; overflow: auto; white-space: normal; }
+    #handover-report-editor:focus { outline: 2px solid #a5b4fc; outline-offset: 2px; }
+    #handover-report-editor table { width: 100%; border-collapse: collapse; margin: .75rem 0; }
+    #handover-report-editor th, #handover-report-editor td { border: 1px solid #cbd5e1; padding: .4rem .55rem; text-align: left; }
+    #handover-report-editor img { display: block; max-width: 100%; height: auto; margin: .75rem auto; }
+    @media print {
+      body * { visibility: hidden !important; }
+      #handover-dialog[open], #handover-dialog[open] * { visibility: visible !important; }
+      #handover-dialog[open] { position: static; width: auto; max-height: none; overflow: visible; box-shadow: none; }
+      #handover-dialog .report-toolbar, #handover-dialog .report-status { display: none !important; }
+      #handover-report-editor { max-height: none; overflow: visible; border: 0; }
+    }
     @media (max-width: 640px) { .chart-wrap { height: 16rem; } }
   </style>
 </head>
@@ -30,8 +45,9 @@
         <h1 class="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">生統數據分析與繪圖平台</h1>
         <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-500">描述統計、假設檢定、相關分析、生存分析與投稿級統計繪圖；資料與分析均於本機瀏覽器處理。</p>
       </div>
-      <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center gap-3">
         <input id="data-file" type="file" accept=".csv,.xls,.xlsx,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden">
+        <button id="handover-open-button" class="secondary" type="button">交接報告</button>
         <button id="analysis-upload-button" class="action" type="button">匯入研究資料（CSV／Excel）</button>
       </div>
     </header>
@@ -362,6 +378,24 @@
       CSV／Excel 資料只在此瀏覽器分頁記憶體中處理；不會上傳至外部網站。版面、試算表解析、統計函式與圖表程式均由本專案提供，不需連線至第三方程式庫。支援 UTF-8／Big5 CSV、XLSX 與 XLS。
     </footer>
   </div>
+  <dialog id="handover-dialog" aria-labelledby="handover-dialog-title">
+    <div class="flex max-h-[92vh] flex-col bg-white">
+      <div class="report-toolbar flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-4 sm:p-5">
+        <div>
+          <h2 id="handover-dialog-title" class="text-lg font-semibold">交接報告編輯器</h2>
+          <p class="mt-1 text-sm text-slate-500">內容由目前資料、分析結果與已產生圖表自動整理；可直接編輯文字、表格及圖片後匯出。</p>
+        </div>
+        <button id="handover-close-button" class="secondary" type="button">關閉</button>
+      </div>
+      <div class="report-toolbar flex flex-wrap gap-2 border-b border-slate-200 p-4">
+        <button id="handover-regenerate-button" class="secondary" type="button">重新產生報告</button>
+        <button id="handover-export-pdf-button" class="action" type="button">匯出 PDF</button>
+        <button id="handover-export-word-button" class="action" type="button">匯出 Word（DOCX）</button>
+      </div>
+      <p id="handover-report-status" class="report-status min-h-6 px-4 pt-3 text-sm text-slate-600" role="status" aria-live="polite"></p>
+      <article id="handover-report-editor" class="mx-4 mb-4 rounded-lg border border-slate-300 p-6 sm:mx-6" contenteditable="true" role="textbox" aria-label="可編輯的交接報告內容" aria-multiline="true" spellcheck="true"></article>
+    </div>
+  </dialog>
 
   <script>
     (() => {
@@ -379,6 +413,245 @@
     let latestSurvivalResult = null;
     let latestCoxResult = null;
     const analysisPageNames = new Set(['descriptive', 'parametric', 'chi-square', 'survival', 'plots']);
+    const reportResultSections = [
+      ['descriptive-result', '描述統計'],
+      ['continuous-result', '連續變項組間檢定'],
+      ['posthoc-result', '事後兩兩比較'],
+      ['paired-result', '單一樣本／配對檢定'],
+      ['diagnostic-result', '分布與變異數診斷'],
+      ['correlation-result', '相關分析'],
+      ['categorical-result', '類別變項檢定'],
+      ['mcnemar-result', 'McNemar 檢定'],
+      ['survival-result', 'Kaplan–Meier 存活分析'],
+      ['logrank-result', 'Log-rank 檢定'],
+      ['cox-result', 'Cox 比例風險迴歸']
+    ];
+
+    function reportElement(tag, text, parent) {
+      const element = document.createElement(tag);
+      if (text != null) element.textContent = text;
+      parent.appendChild(element);
+      return element;
+    }
+
+    function formatReportNumber(value) {
+      return Number(value).toLocaleString('zh-TW', { maximumFractionDigits: 4 });
+    }
+
+    async function generateHandoverReport() {
+      const editor = $('handover-report-editor');
+      const status = $('handover-report-status');
+      editor.replaceChildren();
+      reportElement('h1', '研究分析交接報告', editor);
+      reportElement('p', `產生時間：${new Date().toLocaleString('zh-TW')}`, editor);
+      reportElement('h2', '資料概況', editor);
+      const filename = $('dataset-status').textContent.replace(/^目前資料：/, '').trim();
+      if (dataset.length) {
+        reportElement('p', `資料檔案：${filename}；資料筆數：${datasetRows.toLocaleString('zh-TW')}；欄位數：${columns.length}；含缺失值資料列：${missingRows.toLocaleString('zh-TW')}；缺失儲存格：${missingCells.toLocaleString('zh-TW')}。`, editor);
+        const table = reportElement('table', null, editor);
+        const header = table.insertRow();
+        ['欄位', '型態', '缺失值', '不重複值'].forEach(label => {
+          const cell = document.createElement('th');
+          cell.textContent = label;
+          header.appendChild(cell);
+        });
+        columns.forEach(column => {
+          const row = table.insertRow();
+          [column.name, column.kind === 'numeric' ? '數值' : '類別', String(column.missing), String(column.unique_count)].forEach(value => {
+            const cell = row.insertCell();
+            cell.textContent = value;
+          });
+        });
+        reportElement('h2', '數值欄位摘要', editor);
+        const numericColumns = columns.filter(column => column.kind === 'numeric');
+        if (numericColumns.length) {
+          const numericTable = reportElement('table', null, editor);
+          const numericHeader = numericTable.insertRow();
+          ['欄位', '有效筆數', '平均值', '標準差（SD）', '最小值', '最大值'].forEach(label => {
+            const cell = document.createElement('th');
+            cell.textContent = label;
+            numericHeader.appendChild(cell);
+          });
+          numericColumns.forEach(column => {
+            const values = dataset.map(row => Number(row[column.name])).filter(Number.isFinite);
+            const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+            const variance = values.length > 1 ? values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (values.length - 1) : 0;
+            const minimum = values.reduce((current, value) => Math.min(current, value), Infinity);
+            const maximum = values.reduce((current, value) => Math.max(current, value), -Infinity);
+            const row = numericTable.insertRow();
+            [column.name, String(values.length), formatReportNumber(mean), formatReportNumber(Math.sqrt(variance)), formatReportNumber(minimum), formatReportNumber(maximum)].forEach(value => {
+              const cell = row.insertCell();
+              cell.textContent = value;
+            });
+          });
+        } else {
+          reportElement('p', '目前資料沒有可摘要的數值欄位。', editor);
+        }
+      } else {
+        reportElement('p', '目前尚未載入資料集。請先匯入 CSV 或 Excel，再重新產生報告以加入資料摘要。', editor);
+      }
+
+      reportElement('h2', '已完成分析', editor);
+      let includedResults = 0;
+      reportResultSections.forEach(([id, title]) => {
+        const text = $(id).innerText.trim();
+        if (!text) return;
+        reportElement('h3', title, editor);
+        reportElement('pre', text, editor);
+        includedResults++;
+      });
+      if (!includedResults) reportElement('p', '目前尚無已完成的統計分析結果。', editor);
+
+      reportElement('h2', '已產生圖表', editor);
+      const plotSections = [
+        ['plot-preview', '投稿級統計圖表'],
+        ['survival-plot-preview', 'Kaplan–Meier 存活曲線'],
+        ['cox-forest-plot', 'Cox 迴歸森林圖']
+      ];
+      const chartErrors = [];
+      let includedCharts = 0;
+      for (const [id, title] of plotSections) {
+        const graph = $(id);
+        if (!graph.querySelector('.main-svg')) continue;
+        try {
+          const image = await Plotly.toImage(graph, { format: 'png', width: 1200, height: 750, scale: 1 });
+          reportElement('h3', title, editor);
+          const img = reportElement('img', null, editor);
+          img.src = image;
+          img.alt = title;
+          includedCharts++;
+        } catch (error) {
+          chartErrors.push(`${title}：${error.message}`);
+        }
+      }
+      if (!includedCharts) reportElement('p', '尚無已繪製的圖表；完成分析或更新圖表後，可重新產生報告納入圖像。', editor);
+      reportElement('h2', '交接事項與後續工作', editor);
+      reportElement('p', '請在此補充重要研究背景、分析限制、待辦事項或交接備註。', editor);
+      status.textContent = chartErrors.length
+        ? `報告已產生（含 ${includedCharts} 張圖表）；部分圖表無法轉成報告圖片：${chartErrors.join('；')}`
+        : `報告已產生，包含 ${includedResults} 項分析結果與 ${includedCharts} 張圖表。可直接編輯後匯出。`;
+    }
+
+    function sanitizedReportHtml() {
+      const copy = $('handover-report-editor').cloneNode(true);
+      copy.querySelectorAll('script,style,iframe,object,embed,form,input,button,link,meta').forEach(node => node.remove());
+      copy.querySelectorAll('*').forEach(node => {
+        [...node.attributes].forEach(attribute => {
+          if (attribute.name.startsWith('on') || !['src', 'alt', 'colspan', 'rowspan'].includes(attribute.name)) {
+            node.removeAttribute(attribute.name);
+          }
+        });
+        if (node.tagName === 'IMG' && !/^data:image\/png;base64,/i.test(node.getAttribute('src') || '')) node.remove();
+      });
+      return copy.innerHTML;
+    }
+
+    function reportFilename(extension) {
+      const title = $('handover-report-editor').querySelector('h1')?.textContent.trim() || '研究分析交接報告';
+      const safe = title.replace(/[\\/:*?"<>|]/g, '_').slice(0, 80) || '研究分析交接報告';
+      return `${safe}.${extension}`;
+    }
+
+    function exportHandoverPdf() {
+      const printWindow = window.open('', '_blank');
+      if (!printWindow) throw new Error('瀏覽器封鎖了列印視窗，請允許此網站開啟彈出視窗後再試一次。');
+      const title = $('handover-report-editor').querySelector('h1')?.textContent.trim() || '研究分析交接報告';
+      const reportHtml = sanitizedReportHtml();
+      printWindow.document.open();
+      printWindow.document.write(`<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>${title.replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char])}</title><style>
+        @page { size: A4; margin: 18mm; }
+        body { color: #1e293b; font: 11pt/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+        h1 { color: #1e1b4b; font-size: 24pt; margin: 0 0 12pt; }
+        h2 { color: #312e81; font-size: 16pt; margin: 22pt 0 8pt; border-bottom: 1px solid #c7d2fe; padding-bottom: 4pt; }
+        h3 { color: #334155; font-size: 12pt; margin: 14pt 0 6pt; }
+        p, pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 5pt 0; font: inherit; }
+        table { width: 100%; border-collapse: collapse; margin: 8pt 0 14pt; font-size: 9pt; break-inside: auto; }
+        tr { break-inside: avoid; } th, td { border: 1px solid #cbd5e1; text-align: left; padding: 4pt 6pt; }
+        th { background: #eef2ff; } img { display: block; max-width: 100%; height: auto; margin: 10pt auto; break-inside: avoid; }
+      </style></head><body>${reportHtml}</body></html>`);
+      printWindow.document.close();
+      printWindow.focus();
+      window.setTimeout(() => {
+        printWindow.print();
+        $('handover-report-status').textContent = '已開啟列印視窗；請在目的地選擇「儲存為 PDF」。';
+      }, 500);
+    }
+
+    async function exportHandoverWord() {
+      if (!window.docx?.Document || !window.docx?.Packer) throw new Error('無法載入本機 Word 匯出程式庫；請確認 assets/vendor/docx-8.5.0.umd.js 存在後重新整理頁面。');
+      const { Document, HeadingLevel, ImageRun, Packer, Paragraph, Table, TableCell, TableRow, TextRun, WidthType } = window.docx;
+      const children = [];
+      const editor = $('handover-report-editor');
+      async function addNode(node, listDepth = 0) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          const text = node.textContent.trim();
+          if (text) children.push(new Paragraph({ text }));
+          return;
+        }
+        if (node.nodeType !== Node.ELEMENT_NODE) return;
+        const tag = node.tagName;
+        if (/^H[1-3]$/.test(tag)) {
+          const heading = tag === 'H1' ? HeadingLevel.TITLE : tag === 'H2' ? HeadingLevel.HEADING_1 : HeadingLevel.HEADING_2;
+          children.push(new Paragraph({ text: node.innerText.trim(), heading }));
+          return;
+        }
+        if (tag === 'IMG') {
+          const source = node.getAttribute('src') || '';
+          if (!/^data:image\/png;base64,/i.test(source)) return;
+          const binary = atob(source.split(',')[1]);
+          const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+          const dimensions = await new Promise((resolve, reject) => {
+            const image = new Image();
+            image.onload = () => resolve({ width: image.naturalWidth, height: image.naturalHeight });
+            image.onerror = () => reject(new Error('報告中的圖表圖片讀取失敗。'));
+            image.src = source;
+          });
+          const ratio = Math.min(1, 600 / dimensions.width);
+          children.push(new Paragraph({ children: [new ImageRun({
+            data: bytes,
+            transformation: { width: Math.round(dimensions.width * ratio), height: Math.round(dimensions.height * ratio) }
+          })] }));
+          return;
+        }
+        if (tag === 'TABLE') {
+          const tableRows = [...node.rows].map((row, rowIndex) => new TableRow({
+            children: [...row.cells].map(cell => new TableCell({
+              width: { size: Math.floor(100 / Math.max(1, row.cells.length)), type: WidthType.PERCENTAGE },
+              children: [new Paragraph({
+                children: [new TextRun({ text: cell.innerText.trim(), bold: rowIndex === 0 })]
+              })]
+            }))
+          }));
+          children.push(new Table({
+            rows: tableRows,
+            width: { size: 100, type: WidthType.PERCENTAGE }
+          }));
+          return;
+        }
+        if (tag === 'LI') {
+          children.push(new Paragraph({ text: node.innerText.trim(), bullet: { indent: 360 * (listDepth + 1) } }));
+          return;
+        }
+        for (const child of node.childNodes) await addNode(child, listDepth + Number(tag === 'UL' || tag === 'OL'));
+      }
+      for (const child of editor.childNodes) await addNode(child);
+      const wordDocument = new Document({
+        sections: [{
+          properties: { page: { margin: { top: 900, right: 900, bottom: 900, left: 900 } } },
+          children
+        }]
+      });
+      const blob = await Packer.toBlob(wordDocument);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = reportFilename('docx');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      $('handover-report-status').textContent = 'Word（DOCX）交接報告已下載，文字、表格與圖表圖片可在 Word 中編輯。';
+    }
 
     function renderAnalysisPage() {
       const requestedPage = location.hash.slice(1).replace(/^page-/, '');
@@ -2115,6 +2388,40 @@
     $('plot-preview-button').addEventListener('click', () => createPlot('png', false));
     $('download-png-button').addEventListener('click', () => createPlot('png', true));
     $('download-svg-button').addEventListener('click', () => createPlot('svg', true));
+
+    $('handover-open-button').addEventListener('click', async () => {
+      $('handover-dialog').showModal();
+      $('handover-report-status').textContent = '正在整理資料、分析結果與圖表…';
+      try {
+        await generateHandoverReport();
+      } catch (error) {
+        $('handover-report-status').textContent = `產生報告失敗：${error.message}`;
+      }
+    });
+    $('handover-close-button').addEventListener('click', () => $('handover-dialog').close());
+    $('handover-regenerate-button').addEventListener('click', async () => {
+      $('handover-report-status').textContent = '正在重新整理報告…';
+      try {
+        await generateHandoverReport();
+      } catch (error) {
+        $('handover-report-status').textContent = `產生報告失敗：${error.message}`;
+      }
+    });
+    $('handover-export-pdf-button').addEventListener('click', () => {
+      try {
+        exportHandoverPdf();
+      } catch (error) {
+        $('handover-report-status').textContent = `PDF 匯出失敗：${error.message}`;
+      }
+    });
+    $('handover-export-word-button').addEventListener('click', async () => {
+      $('handover-report-status').textContent = '正在產生 Word 文件…';
+      try {
+        await exportHandoverWord();
+      } catch (error) {
+        $('handover-report-status').textContent = `Word 匯出失敗：${error.message}`;
+      }
+    });
 
     Promise.resolve().then(() => {
       fontNames = ['Arial', 'Helvetica', 'Times New Roman', 'Georgia', 'Verdana', 'Noto Sans TC', 'PingFang TC'];
