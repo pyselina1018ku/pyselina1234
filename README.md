@@ -1,48 +1,41 @@
-# 本機銷售與統計分析工作台
+# 生統數據分析與繪圖平台
 
-這個資料夾包含單一繁體中文網頁，整合銷售儀表板、標準統計檢定、生存分析與 seaborn 投稿級圖表。資料檔只在你自己的電腦上讀取；分析資料留在服務記憶體，閒置一小時後自動清除。
+這個資料夾包含單一繁體中文生物統計網站，提供標準統計檢定、生存分析與可投稿級圖表。直接開啟 `index.html` 即可使用匯入、資料清理、分析與繪圖；不必啟動 Python 服務。
 
 ## 啟動方式
 
-專案虛擬環境使用 Python 3.12。這個環境已安裝於 `.venv`。在此資料夾開啟終端機即可啟動：
-
-```bash
-.venv/bin/python app.py
-```
-
-使用瀏覽器開啟 <http://127.0.0.1:8000/>，透過頁首導覽在銷售儀表板和臨床統計分析之間切換；兩者都位於同一個頁面。舊版 `/analysis` 位址仍會導回該頁的統計分析區段。安裝完成後請保留 `.venv`。
-
-若要在其他電腦建立環境，需先安裝 Python 3.12 與 [uv](https://docs.astral.sh/uv/)，再於專案資料夾執行：
-
-```bash
-uv venv --python 3.12 .venv
-uv pip install --python .venv/bin/python -r requirements.txt
-```
+在檔案總管／Finder 雙擊 `index.html`，或將它拖入瀏覽器。資料集明細每頁顯示 10 筆，可用上一頁／下一頁瀏覽。首次開啟需連網載入 Tailwind CSS、SheetJS、jStat 與 Plotly CDN 程式庫；CSV／Excel 資料與統計計算都只在瀏覽器分頁記憶體中處理，不會傳送到 CDN 或分析伺服器。匯入的資料不會跨分頁或瀏覽器重新啟動保存，需重新選取來源檔。
 
 ## 分析項目
 
 - 描述統計：樣本數、缺失數、平均值、樣本 SD／SE、中位數、線性插值 Q1／Q3、最小值與最大值，可依類別分組。
 - 母數檢定：Welch 獨立樣本 t 檢定（Satterthwaite 自由度、雙尾 p 值與平均差 95% CI）、單因子 ANOVA（F、自由度、p 值、η²）。
 - 無母數檢定：Mann–Whitney U（漸近雙尾法與同值校正）、Kruskal–Wallis H（同值校正）。
-- 類別變項：Pearson 卡方獨立性檢定；2 × 2 表格可選擇 Yates 連續性校正，並顯示觀察值與預期次數檢查。
+- 單一樣本與配對分析：單一樣本 t、Wilcoxon 符號等級、配對 t 與 Wilcoxon 配對檢定；t 檢定回報平均差 95% CI，Wilcoxon 使用同值校正與連續性校正的漸近雙尾 p 值。
+- 分布與模型假設診斷：Jarque–Bera 常態性檢定（漸近 χ²(2)，至少 8 筆有效值）及以組內中位數為中心的 Brown–Forsythe 變異數齊一性檢定。
+- 事後比較：ANOVA 後 pooled-variance pairwise t-test、Kruskal–Wallis 後 Dunn 秩次比較；兩者均回報原始 p 值及 Holm 多重比較校正 p 值。
+- 類別變項：Pearson 卡方獨立性檢定（2 × 2 可選 Yates 連續性校正）、2 × 2 Fisher 精確雙尾檢定及配對類別 McNemar 檢定（含連續性校正與精確二項 p 值）。
 - 相關分析：Pearson r（含 Fisher 95% CI）或 Spearman ρ，雙尾 p 值與檢定統計量。
 - Overall survival：Kaplan–Meier 曲線、Greenwood 95% CI、中位存活時間與指定時間點存活率；Log-rank 檢定可獨立執行。
-- Cox 比例風險迴歸：數值與類別共變數、係數、SE、z、p 值、HR、95% CI、概似比檢定、concordance 及 Schoenfeld 比例風險診斷。
-- seaborn：盒鬚圖、散佈圖、平均值與 95% CI 長條圖；字型、字級、配色、標題、軸標籤、軸範圍與刻度均可調整，支援 600 dpi PNG 和 SVG。
-- 每項生統計算均有獨立按鍵：Welch t-test、One-way ANOVA、Mann–Whitney U、Kruskal–Wallis、Pearson／Spearman 相關、Kaplan–Meier、log-rank、卡方及 Cox。
-- 可按「刪除含缺失值的列」執行完整個案刪除（任一欄為缺失值便移除該列）；操作只更新本機載入中的資料集，不會改寫來源檔案，其他統計分析也會使用清理後資料。
+- 存活曲線可獨立調整標題、X/Y 軸標籤、字型、字級、配色、軸範圍與刻度，切換 95% 信賴區間及設限標記，並匯出高解析度 PNG／SVG。
+- Cox 比例風險迴歸：以追蹤時間、事件欄位與事件值三步驟設定模型，並可複選數值或類別分析因素。結果優先顯示 HR、95% CI 與 p 值，並繪製含 HR = 1 參考線的森林圖。森林圖可調整標題、標籤、字型／字級、顏色、對數／線性尺度、HR 軸範圍、因素排序、點大小、參考線與網格，並下載 PNG／SVG；完整係數、SE、z、概似比檢定、concordance 及 Schoenfeld 比例風險診斷保留在展開區。
+- 「投稿級繪圖」獨立頁：Plotly 盒鬚圖、散佈圖、平均值與 t 分布 95% CI 長條圖；字型、字級、配色、標題、軸標籤、軸範圍與刻度均可調整，支援高解析度 PNG 和向量 SVG。
+- 每個分析頁提供各方法的獨立操作按鍵；分析涵蓋描述統計、組間比較、單一樣本／配對檢定、診斷與事後比較、類別檢定、相關、生存分析及 Cox。
+- 「缺失值處理」獨立區塊可一次選擇一個含缺失值的欄位，並只刪除該欄位有缺失值的資料列；其他欄位的缺失值會保留，操作只更新瀏覽器中載入的資料集，不會改寫來源檔案，其他統計分析也會使用刪除後的資料。
 
-銷售儀表板與統計分析皆支援 CSV、XLSX 及 XLS 匯入；銷售資料使用 UTF-8 或 Big5 CSV 編碼，並可從 Excel 中自動尋找第一個含有「日期、類別、金額」欄位的工作表。Excel 讀取使用 SheetJS CDN，因此匯入 Excel 時需要網路連線。圖表外觀設定可調整三張銷售圖表的字型、字級、配色、主要色彩、高度、軸標籤、刻度間距與 Y 軸範圍；統計分析的 seaborn 圖表亦可調整並匯出。生存分析必須明確選擇事件發生值；事件以外的非缺失值視為設限，分析時間沿用原資料欄位的單位。輸入 CSV 需有唯一、非空白的欄位名稱。
+資料匯入支援 UTF-8／Big5 CSV、XLSX 及 XLS。圖表使用瀏覽器端 Plotly，不再使用 seaborn；長條圖誤差線為 t 分布平均值信賴區間。匯出 PNG／SVG 需要瀏覽器載入 Plotly CDN。生存分析必須明確選擇事件發生值；事件以外的非缺失值視為設限，分析時間沿用原資料欄位的單位。輸入 CSV 需有唯一、非空白的欄位名稱。
+
+Cox 模型採 Efron 同值處理。比例風險檢查是 Schoenfeld 殘差對事件時間等級的趨勢近似檢查，不等同 lifelines 的完整檢定；重要研究應使用經驗證的統計軟體複核。
 
 ## 統計解讀注意事項
 
-應依研究設計決定檢定、事件編碼、時間單位與缺失值處理。Welch t 檢定與 ANOVA 假設觀測值獨立，ANOVA 後續比較不會自動執行；Mann–Whitney U 與 Kruskal–Wallis 的 p 值使用漸近近似。Pearson 卡方在預期次數偏低時可能不適當。Cox 的 Schoenfeld 檢定需要配合圖形和領域知識判讀，不能單憑 p 值視為假設通過。這個工具不代替統計或臨床審查。
+應依研究設計決定檢定、事件編碼、時間單位與缺失值處理。配對檢定假設每列資料代表同一受試者的配對測量。Jarque–Bera 與 Brown–Forsythe 均採漸近分布；小樣本結果須審慎解讀。Mann–Whitney U、Kruskal–Wallis 及 Wilcoxon 的 p 值使用漸近近似。ANOVA／Dunn 事後比較使用 Holm 校正；ANOVA pairwise t-test 使用 pooled within-group variance，不等同 Tukey HSD。Pearson 卡方在預期次數偏低時可能不適當，可考慮 2 × 2 Fisher 精確檢定。Cox 的比例風險近似診斷需配合圖形和領域知識判讀，不能單憑 p 值視為假設通過。這個工具不代替統計或臨床審查。
 
-此服務預設只監聽 `127.0.0.1`，不應未經身分驗證、TLS 與適當隱私設計就公開到網際網路。Tailwind CSS 由 CDN 載入，因此網頁樣式需要網路連線；分析運算與資料檔讀取則在本機進行。
+網站需連網載入第三方 CDN 程式庫；請使用可信任網路並留意組織的資料安全政策。選取的資料及統計運算都留在瀏覽器記憶體，不會隨分析請求傳送至外部服務。
 
-## 執行測試
+## 選用：Python API 回歸測試
 
-安裝 requirements 後執行：
+網站不需 Python。若要執行保留的 Flask API 回歸測試，需先安裝 `requirements.txt` 中的相依套件，再執行：
 
 ```bash
 python -m unittest discover -s tests -v

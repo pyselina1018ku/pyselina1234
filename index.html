@@ -3,11 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="整合每月銷售儀表板與本機臨床統計分析的繁體中文工作台。">
-  <title>銷售與臨床統計分析工作台</title>
+  <meta name="description" content="提供生物統計分析、檢定與互動式繪圖的繁體中文平台。">
+  <title>生統數據分析與繪圖平台</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jstat@1.9.6/dist/jstat.min.js"></script>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <style>
     body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
     .chart-wrap { position: relative; height: 18rem; }
@@ -25,174 +26,24 @@
   <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
     <header class="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <p class="mb-2 text-sm font-semibold tracking-wide text-indigo-600">銷售分析儀表板</p>
-        <h1 class="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">銷售數據概覽</h1>
-        <p class="mt-2 text-sm text-slate-500">掌握營收趨勢與產品分類表現</p>
-      </div>
-      <div class="flex flex-wrap items-center gap-3">
-        <input id="csv-file" type="file" accept=".csv,.xls,.xlsx,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden">
-        <button id="upload-button" type="button" class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
-          <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path d="M3 14.5a2.5 2.5 0 0 0 2.5 2.5h9a2.5 2.5 0 0 0 .4-4.968.75.75 0 0 1 .24-1.48A4 4 0 0 1 14.5 18.5h-9A4 4 0 0 1 5 10.507V6.25a.75.75 0 0 1 1.5 0v4.257a4 4 0 0 1 7 2.66.75.75 0 0 1-1.5 0 2.5 2.5 0 0 0-5 0v1.333a.75.75 0 0 1-1.5 0v-3.99A2.5 2.5 0 0 0 3 14.5Z"/><path d="M9.47 1.72a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 1 1-1.06 1.06l-.97-.97v5.69a.75.75 0 0 1-1.5 0V4.06l-.97.97a.75.75 0 0 1-1.06-1.06l2.25-2.25Z"/></svg>
-          匯入 CSV／Excel
-        </button>
-      </div>
-    </header>
-
-    <nav aria-label="頁面導覽" class="mb-7 flex flex-wrap gap-2 border-b border-slate-200 pb-4">
-      <a href="#sales-dashboard" class="rounded-lg bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-100">銷售儀表板</a>
-      <a href="#statistical-analysis" class="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50">臨床統計分析</a>
-    </nav>
-
-    <main class="space-y-10">
-      <section id="sales-dashboard" aria-label="銷售儀表板" class="scroll-mt-6">
-      <section aria-label="篩選條件" class="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-sm font-semibold text-slate-800">篩選資料</h2>
-          <p id="data-source" class="text-xs text-slate-500">目前資料：內建模擬銷售資料</p>
-        </div>
-        <div class="grid gap-4 sm:grid-cols-3">
-          <label class="block text-sm font-medium text-slate-600">
-            開始日期
-            <input id="date-from" type="date" class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-800 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
-          </label>
-          <label class="block text-sm font-medium text-slate-600">
-            結束日期
-            <input id="date-to" type="date" class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-800 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
-          </label>
-          <label class="block text-sm font-medium text-slate-600">
-            產品類別
-            <select id="category-filter" class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-800 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
-              <option value="">所有類別</option>
-            </select>
-          </label>
-        </div>
-        <p id="status-message" role="status" aria-live="polite" class="mt-3 min-h-5 text-sm text-slate-500"></p>
-      </section>
-
-      <details class="mb-6 rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <summary class="cursor-pointer px-5 py-4 text-sm font-semibold text-slate-800">圖表外觀與座標軸設定</summary>
-        <div class="grid gap-4 border-t border-slate-100 p-5 sm:grid-cols-2 lg:grid-cols-4">
-          <label class="text-sm font-medium text-slate-600">趨勢圖標題
-            <input id="sales-title-trend" type="text" value="每月銷售趨勢" class="field mt-1.5">
-          </label>
-          <label class="text-sm font-medium text-slate-600">類別長條圖標題
-            <input id="sales-title-category" type="text" value="各類別銷售比較" class="field mt-1.5">
-          </label>
-          <label class="text-sm font-medium text-slate-600">類別佔比圖標題
-            <input id="sales-title-share" type="text" value="類別營收佔比" class="field mt-1.5">
-          </label>
-          <label class="text-sm font-medium text-slate-600">圖表字型
-            <select id="sales-chart-font" class="field mt-1.5">
-              <option value="system-ui">系統字型</option>
-              <option value="Arial, sans-serif">Arial</option>
-              <option value="Georgia, serif">Georgia</option>
-              <option value="monospace">等寬字型</option>
-            </select>
-          </label>
-          <label class="text-sm font-medium text-slate-600">圖表字級（8–24 px）
-            <input id="sales-chart-font-size" type="number" min="8" max="24" step="1" value="12" class="field mt-1.5">
-          </label>
-          <label class="text-sm font-medium text-slate-600">配色
-            <select id="sales-chart-palette" class="field mt-1.5">
-              <option value="indigo">靛藍</option>
-              <option value="ocean">海洋</option>
-              <option value="sunset">日落</option>
-              <option value="forest">森林</option>
-              <option value="berry">莓果</option>
-              <option value="monochrome">灰階</option>
-            </select>
-          </label>
-          <label class="text-sm font-medium text-slate-600">主要圖表色彩
-            <input id="sales-chart-accent" type="color" value="#4f46e5" class="field mt-1.5 h-10 cursor-pointer p-1">
-          </label>
-          <label class="text-sm font-medium text-slate-600">圖表高度（240–600 px）
-            <input id="sales-chart-height" type="number" min="240" max="600" step="20" value="288" class="field mt-1.5">
-          </label>
-          <label class="text-sm font-medium text-slate-600">水平座標軸標籤
-            <input id="sales-x-label" type="text" value="月份／產品類別" class="field mt-1.5">
-          </label>
-          <label class="text-sm font-medium text-slate-600">垂直座標軸標籤
-            <input id="sales-y-label" type="text" value="銷售金額（NT$）" class="field mt-1.5">
-          </label>
-          <label class="text-sm font-medium text-slate-600">水平座標軸標籤間距
-            <input id="sales-x-step" type="number" min="1" max="24" step="1" value="1" class="field mt-1.5">
-          </label>
-          <label class="text-sm font-medium text-slate-600">垂直軸最小值
-            <input id="sales-y-min" type="number" step="any" class="field mt-1.5" placeholder="自動">
-          </label>
-          <label class="text-sm font-medium text-slate-600">垂直軸最大值
-            <input id="sales-y-max" type="number" step="any" class="field mt-1.5" placeholder="自動">
-          </label>
-          <label class="text-sm font-medium text-slate-600">垂直軸刻度間距
-            <input id="sales-y-step" type="number" min="0" step="any" class="field mt-1.5" placeholder="自動">
-          </label>
-          <button id="sales-chart-reset" type="button" class="secondary self-end">還原預設圖表設定</button>
-        </div>
-        <p id="sales-chart-message" role="status" aria-live="polite" class="px-5 pb-4 text-sm text-slate-500"></p>
-      </details>
-
-      <section aria-label="關鍵數據" class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p class="text-sm font-medium text-slate-500">總筆數</p>
-          <p id="kpi-count" class="mt-3 text-3xl font-bold tracking-tight text-slate-950">—</p>
-          <p class="mt-1 text-xs text-slate-400">符合目前篩選的銷售紀錄</p>
-        </article>
-        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p class="text-sm font-medium text-slate-500">總金額</p>
-          <p id="kpi-total" class="mt-3 text-3xl font-bold tracking-tight text-slate-950">—</p>
-          <p class="mt-1 text-xs text-slate-400">篩選範圍內的銷售總額</p>
-        </article>
-        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p class="text-sm font-medium text-slate-500">平均值</p>
-          <p id="kpi-average" class="mt-3 text-3xl font-bold tracking-tight text-slate-950">—</p>
-          <p class="mt-1 text-xs text-slate-400">每筆紀錄的平均金額</p>
-        </article>
-        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p class="text-sm font-medium text-slate-500">最高單筆紀錄</p>
-          <p id="kpi-maximum" class="mt-3 text-3xl font-bold tracking-tight text-slate-950">—</p>
-          <p id="kpi-maximum-detail" class="mt-1 truncate text-xs text-slate-400">目前篩選中的最高金額</p>
-        </article>
-      </section>
-
-      <section aria-label="銷售圖表" class="grid gap-6 lg:grid-cols-2">
-        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
-          <div class="mb-4">
-            <h2 id="sales-chart-heading-trend" class="font-semibold text-slate-900">每月銷售趨勢</h2>
-            <p class="mt-1 text-sm text-slate-500">依月份彙總銷售金額</p>
-          </div>
-          <div class="chart-wrap"><canvas id="trend-chart" aria-label="每月銷售趨勢折線圖" role="img"></canvas></div>
-        </article>
-        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div class="mb-4">
-            <h2 id="sales-chart-heading-category" class="font-semibold text-slate-900">各類別銷售比較</h2>
-            <p class="mt-1 text-sm text-slate-500">依產品類別彙總金額</p>
-          </div>
-          <div class="chart-wrap"><canvas id="category-chart" aria-label="各類別銷售比較長條圖" role="img"></canvas></div>
-        </article>
-        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div class="mb-4">
-            <h2 id="sales-chart-heading-share" class="font-semibold text-slate-900">類別營收佔比</h2>
-            <p class="mt-1 text-sm text-slate-500">各類別佔篩選後總金額的比例</p>
-          </div>
-          <div class="chart-wrap"><canvas id="share-chart" aria-label="類別營收佔比圓餅圖" role="img"></canvas></div>
-        </article>
-      </section>
-      </section>
-
-      <section id="statistical-analysis" aria-label="臨床統計分析" class="scroll-mt-6 border-t border-slate-200 pt-8">
-        <div class="mb-7">
-    <header class="mb-7 flex flex-wrap items-end justify-between gap-5">
-      <div>
-        <a href="#sales-dashboard" class="text-sm font-semibold text-indigo-600 hover:text-indigo-800">← 銷售儀表板</a>
-        <p class="mb-1 mt-4 text-sm font-semibold tracking-wide text-indigo-600">本機資料分析</p>
-        <h1 class="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">統計分析工作台</h1>
-        <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-500">描述統計、母數與無母數檢定、相關分析、生存分析及可調式 seaborn 圖表。資料僅在本機記憶體處理。</p>
+        <p class="mb-2 text-sm font-semibold tracking-wide text-indigo-600">本機生物統計分析</p>
+        <h1 class="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">生統數據分析與繪圖平台</h1>
+        <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-500">描述統計、假設檢定、相關分析、生存分析與投稿級統計繪圖；資料與分析均於本機瀏覽器處理。</p>
       </div>
       <div class="flex items-center gap-3">
         <input id="data-file" type="file" accept=".csv,.xls,.xlsx,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden">
-        <button id="analysis-upload-button" class="action" type="button">匯入分析資料</button>
+        <button id="analysis-upload-button" class="action" type="button">匯入研究資料（CSV／Excel）</button>
       </div>
     </header>
+    <nav aria-label="統計分析快速導覽" class="mb-6 flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <a class="secondary" href="#page-descriptive" data-analysis-page-link="descriptive">描述統計</a>
+      <a class="secondary" href="#page-parametric" data-analysis-page-link="parametric">有母數／無母數</a>
+      <a class="secondary" href="#page-chi-square" data-analysis-page-link="chi-square">卡方檢定</a>
+      <a class="secondary" href="#page-survival" data-analysis-page-link="survival">存活率分析</a>
+      <a class="secondary" href="#page-plots" data-analysis-page-link="plots">投稿級繪圖</a>
+    </nav>
+    <main>
+      <section id="statistical-analysis" aria-label="生物統計分析" class="scroll-mt-6">
     <section class="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -201,17 +52,46 @@
         </div>
         <div class="flex flex-wrap items-center gap-3">
           <p id="dataset-shape" class="text-sm text-slate-500"></p>
-          <button id="drop-missing-button" class="secondary" type="button" disabled>刪除含缺失值的列</button>
         </div>
       </div>
-      <p class="mt-2 text-xs text-slate-500">刪除動作只影響目前載入於本機服務的資料，不會修改原始檔案；只要任一欄為缺失值，該列就會移除。</p>
       <p id="global-message" role="status" aria-live="polite" class="mt-3 min-h-5 text-sm"></p>
-      <div id="column-overview" class="mt-3 hidden overflow-x-auto"></div>
+      <div id="dataset-detail" class="mt-4">
+        <h3 class="mb-2 text-sm font-semibold text-slate-700">資料明細（每頁 10 筆）</h3>
+        <p id="dataset-detail-empty" class="mb-3 text-sm text-slate-500">匯入 CSV 或 Excel 後，資料明細會顯示於此。</p>
+        <div class="overflow-x-auto rounded-lg border border-slate-200">
+          <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
+            <tbody id="dataset-detail-body" class="divide-y divide-slate-100 bg-white"></tbody>
+          </table>
+        </div>
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <p id="dataset-page-status" class="text-sm text-slate-500"></p>
+          <div class="flex gap-2">
+            <button id="dataset-previous-page" class="secondary" type="button" disabled>上一頁</button>
+            <button id="dataset-next-page" class="secondary" type="button" disabled>下一頁</button>
+          </div>
+        </div>
+      </div>
     </section>
 
+    <section id="missing-data-panel" class="mb-6 hidden rounded-2xl border border-amber-200 bg-white p-5 shadow-sm" aria-labelledby="missing-data-title">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2 id="missing-data-title" class="font-semibold">缺失值處理</h2>
+          <p id="missing-data-summary" class="mt-1 text-sm text-slate-600"></p>
+          <p class="mt-2 text-xs leading-5 text-slate-500">一次選擇一個含缺失值的欄位，只刪除該欄位缺失的資料列；其他欄位的缺失資料會保留，原始檔案不會修改。</p>
         </div>
+      </div>
+      <div class="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+        <label class="text-sm font-medium text-slate-600">選擇要處理的缺失欄位
+          <select id="missing-column-select" class="field mt-1.5" disabled></select>
+        </label>
+        <button id="drop-missing-button" class="secondary" type="button" disabled>刪除所選欄位缺失列（0）</button>
+      </div>
+      <div id="missing-column-overview" class="mt-3 overflow-x-auto"></div>
+    </section>
+
         <div class="space-y-6">
-      <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section id="analysis-descriptive-section" data-analysis-page="descriptive" class="scroll-mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div class="mb-5">
           <h2 class="text-lg font-semibold">描述統計</h2>
           <p class="mt-1 text-sm text-slate-500">樣本數、平均值、樣本標準差、標準誤、中位數、四分位數及範圍。</p>
@@ -219,11 +99,12 @@
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]">
           <label class="text-sm font-medium text-slate-600">數值欄位<select id="desc-value" class="field mt-1.5"></select></label>
           <label class="text-sm font-medium text-slate-600">分組欄位（選填）<select id="desc-group" class="field mt-1.5"></select></label>
-          <button class="action self-end" data-action="descriptive" type="button">計算描述統計</button>
+          <button id="analysis-descriptive" class="action self-end scroll-mt-6" data-action="descriptive" type="button">計算描述統計</button>
         </div>
         <div id="descriptive-result" class="mt-5"></div>
       </section>
 
+      <div id="analysis-parametric-section" data-analysis-page="parametric" class="scroll-mt-6 space-y-6">
       <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div class="mb-5">
           <h2 class="text-lg font-semibold">連續變項組間比較</h2>
@@ -234,17 +115,80 @@
           <label class="text-sm font-medium text-slate-600">分組變項<select id="compare-group" class="field mt-1.5"></select></label>
         </div>
         <div class="mt-4 flex flex-wrap gap-2">
-          <button class="action" data-action="welch" type="button">Welch t-test</button>
-          <button class="action" data-action="anova" type="button">One-way ANOVA</button>
-          <button class="secondary" data-action="mann-whitney" type="button">Mann–Whitney U</button>
-          <button class="secondary" data-action="kruskal" type="button">Kruskal–Wallis</button>
+          <button id="analysis-welch" class="action scroll-mt-6" data-action="welch" type="button">Welch 不等變異數 t 檢定</button>
+          <button id="analysis-anova" class="action scroll-mt-6" data-action="anova" type="button">單因子變異數分析（ANOVA）</button>
+          <button id="analysis-mann-whitney" class="secondary scroll-mt-6" data-action="mann-whitney" type="button">曼－惠特尼 U 檢定</button>
+          <button id="analysis-kruskal" class="secondary scroll-mt-6" data-action="kruskal" type="button">克魯斯克爾－瓦利斯 H 檢定</button>
         </div>
         <p class="mt-3 text-xs leading-5 text-slate-500">Welch 採 Satterthwaite 自由度與雙尾 t 分布；ANOVA 回報 F 與 η²；無母數檢定採 SciPy 同值校正的漸近法。</p>
         <div id="continuous-result" class="mt-5"></div>
+        <div class="mt-6 border-t border-slate-200 pt-5">
+          <h3 class="font-semibold">事後兩兩比較</h3>
+          <p class="mt-1 text-sm text-slate-500">ANOVA 使用 pooled-variance pairwise t-test；Kruskal–Wallis 使用 Dunn 檢定。兩者皆以 Holm 法校正多重比較。</p>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <button class="secondary" data-action="posthoc-anova" type="button">ANOVA pairwise t + Holm</button>
+            <button class="secondary" data-action="posthoc-dunn" type="button">Dunn + Holm</button>
+          </div>
+          <div id="posthoc-result" class="mt-4"></div>
+        </div>
       </section>
 
-      <section class="grid gap-6 lg:grid-cols-2">
-        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="mb-5">
+          <h2 class="text-lg font-semibold">單一樣本與配對檢定</h2>
+          <p class="mt-1 text-sm text-slate-500">配對分析依同一列視為同一受試者；不完整配對會成對排除。無母數方法採漸近雙尾近似。</p>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <label class="text-sm font-medium text-slate-600">單一樣本數值欄位<select id="onesample-value" class="field mt-1.5"></select></label>
+          <label class="text-sm font-medium text-slate-600">假設平均值／中位數<input id="onesample-reference" type="number" step="any" value="0" class="field mt-1.5"></label>
+          <div class="flex flex-wrap items-end gap-2">
+            <button class="action" data-action="one-sample-t" type="button">單一樣本 t</button>
+            <button class="secondary" data-action="one-sample-wilcoxon" type="button">Wilcoxon 符號等級</button>
+          </div>
+          <label class="text-sm font-medium text-slate-600">配對前測欄位<select id="paired-before" class="field mt-1.5"></select></label>
+          <label class="text-sm font-medium text-slate-600">配對後測欄位<select id="paired-after" class="field mt-1.5"></select></label>
+          <div class="flex flex-wrap items-end gap-2">
+            <button class="action" data-action="paired-t" type="button">配對 t 檢定</button>
+            <button class="secondary" data-action="paired-wilcoxon" type="button">Wilcoxon 配對檢定</button>
+          </div>
+        </div>
+        <div id="paired-result" class="mt-5"></div>
+      </section>
+
+      <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="mb-5">
+          <h2 class="text-lg font-semibold">分布與變異數診斷</h2>
+          <p class="mt-1 text-sm text-slate-500">Jarque–Bera 常態性檢定採漸近 χ²(2)；Brown–Forsythe（以組內中位數為中心的 Levene）檢查組間變異數齊一性。</p>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]">
+          <label class="text-sm font-medium text-slate-600">常態性數值欄位<select id="normality-value" class="field mt-1.5"></select></label>
+          <label class="text-sm font-medium text-slate-600">變異數檢定分組欄位<select id="variance-group" class="field mt-1.5"></select></label>
+          <div class="flex flex-wrap items-end gap-2">
+            <button class="secondary" data-action="normality" type="button">Jarque–Bera 常態性</button>
+            <button class="secondary" data-action="variance" type="button">Brown–Forsythe 變異數</button>
+          </div>
+        </div>
+        <div id="diagnostic-result" class="mt-5"></div>
+      </section>
+
+      <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="mb-5">
+          <h2 class="text-lg font-semibold">相關分析</h2>
+          <p class="mt-1 text-sm text-slate-500">Pearson 積差相關或 Spearman 等級相關，採雙尾檢定。</p>
+        </div>
+        <div class="space-y-4">
+          <label class="block text-sm font-medium text-slate-600">X 變項<select id="corr-x" class="field mt-1.5"></select></label>
+          <label class="block text-sm font-medium text-slate-600">Y 變項<select id="corr-y" class="field mt-1.5"></select></label>
+          <div class="flex flex-wrap gap-2">
+            <button id="analysis-pearson" class="action scroll-mt-6" data-action="pearson" type="button">Pearson 相關</button>
+            <button id="analysis-spearman" class="secondary scroll-mt-6" data-action="spearman" type="button">Spearman 相關</button>
+          </div>
+        </div>
+        <div id="correlation-result" class="mt-5"></div>
+      </section>
+      </div>
+
+      <section id="analysis-chi-square" data-analysis-page="chi-square" class="scroll-mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div class="mb-5">
             <h2 class="text-lg font-semibold">Pearson 卡方檢定</h2>
             <p class="mt-1 text-sm text-slate-500">類別變項獨立性；2 × 2 表格可選擇 Yates 校正。</p>
@@ -253,27 +197,25 @@
             <label class="block text-sm font-medium text-slate-600">列變項<select id="chi-row" class="field mt-1.5"></select></label>
             <label class="block text-sm font-medium text-slate-600">欄變項<select id="chi-column" class="field mt-1.5"></select></label>
             <label class="flex items-center gap-2 text-sm text-slate-600"><input id="chi-correction" type="checkbox" checked class="rounded border-slate-300 text-indigo-600">2 × 2 表格使用 Yates 連續性校正</label>
-            <button class="action" data-action="categorical" type="button">執行卡方檢定</button>
-          </div>
-          <div id="categorical-result" class="mt-5"></div>
-        </article>
-        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div class="mb-5">
-            <h2 class="text-lg font-semibold">相關分析</h2>
-            <p class="mt-1 text-sm text-slate-500">Pearson 積差相關或 Spearman 等級相關，採雙尾檢定。</p>
-          </div>
-          <div class="space-y-4">
-            <label class="block text-sm font-medium text-slate-600">X 變項<select id="corr-x" class="field mt-1.5"></select></label>
-            <label class="block text-sm font-medium text-slate-600">Y 變項<select id="corr-y" class="field mt-1.5"></select></label>
             <div class="flex flex-wrap gap-2">
-              <button class="action" data-action="pearson" type="button">Pearson 相關</button>
-              <button class="secondary" data-action="spearman" type="button">Spearman 相關</button>
+              <button class="action" data-action="categorical" type="button">Pearson 卡方檢定</button>
+              <button class="secondary" data-action="fisher" type="button">Fisher 精確檢定（2 × 2）</button>
             </div>
           </div>
-          <div id="correlation-result" class="mt-5"></div>
-        </article>
+          <div id="categorical-result" class="mt-5"></div>
+          <div class="mt-6 border-t border-slate-200 pt-5">
+            <h3 class="font-semibold">配對類別資料：McNemar 檢定</h3>
+            <p class="mt-1 text-sm text-slate-500">同一受試者的前後／配對類別結果；精確雙尾二項 p 值以不一致配對數計算。</p>
+            <div class="mt-3 grid gap-4 sm:grid-cols-2">
+              <label class="text-sm font-medium text-slate-600">配對前測欄位<select id="mcnemar-before" class="field mt-1.5"></select></label>
+              <label class="text-sm font-medium text-slate-600">配對後測欄位<select id="mcnemar-after" class="field mt-1.5"></select></label>
+            </div>
+            <button class="secondary mt-3" data-action="mcnemar" type="button">執行 McNemar 檢定</button>
+            <div id="mcnemar-result" class="mt-4"></div>
+          </div>
       </section>
 
+      <div id="analysis-survival" data-analysis-page="survival" class="scroll-mt-6 space-y-6">
       <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div class="mb-5">
           <h2 class="text-lg font-semibold">Overall survival：Kaplan–Meier 分析</h2>
@@ -287,8 +229,35 @@
           <label class="text-sm font-medium text-slate-600">估計存活率時間點（與時間欄位同單位）<input id="surv-timepoint" type="number" min="0" step="any" value="12" class="field mt-1.5"></label>
         </div>
         <div class="mt-4 flex flex-wrap gap-2">
-          <button class="action" data-action="survival" type="button">計算 Kaplan–Meier 並繪製存活曲線</button>
-          <button class="secondary" data-action="logrank" type="button">執行 Log-rank 檢定</button>
+          <button id="analysis-kaplan-meier" class="action scroll-mt-6" data-action="survival" type="button">計算 Kaplan–Meier 並繪製存活曲線</button>
+          <button id="analysis-logrank" class="secondary scroll-mt-6" data-action="logrank" type="button">執行 Log-rank 檢定</button>
+        </div>
+        <div class="mt-6 border-t border-slate-200 pt-5">
+          <h3 class="font-semibold">存活曲線圖表設定</h3>
+          <p class="mt-1 text-sm text-slate-500">調整 Kaplan–Meier 圖的標題、字型、配色、座標軸、信賴區間與設限標記，並可匯出高解析度圖檔。</p>
+          <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <label class="text-sm font-medium text-slate-600">圖表標題<input id="surv-plot-title" class="field mt-1.5" value="Overall survival"></label>
+            <label class="text-sm font-medium text-slate-600">X 軸標籤<input id="surv-plot-xlabel" class="field mt-1.5" value="Time"></label>
+            <label class="text-sm font-medium text-slate-600">Y 軸標籤<input id="surv-plot-ylabel" class="field mt-1.5" value="Survival probability"></label>
+            <label class="text-sm font-medium text-slate-600">字型<select id="surv-plot-font" class="field mt-1.5"><option>Arial</option><option>Helvetica</option><option>Times New Roman</option><option>Georgia</option><option>Verdana</option><option>Noto Sans TC</option><option>PingFang TC</option></select></label>
+            <label class="text-sm font-medium text-slate-600">字級（6–36 pt）<input id="surv-plot-font-size" type="number" min="6" max="36" step="1" value="12" class="field mt-1.5"></label>
+            <label class="text-sm font-medium text-slate-600">配色<select id="surv-plot-palette" class="field mt-1.5"><option value="deep">Deep</option><option value="muted">Muted</option><option value="pastel">Pastel</option><option value="bright">Bright</option><option value="dark">Dark</option><option value="colorblind">Colorblind</option></select></label>
+            <label class="text-sm font-medium text-slate-600">X 軸下限<input id="surv-plot-x-min" type="number" step="any" min="0" class="field mt-1.5" placeholder="自動"></label>
+            <label class="text-sm font-medium text-slate-600">X 軸上限<input id="surv-plot-x-max" type="number" step="any" min="0" class="field mt-1.5" placeholder="自動"></label>
+            <label class="text-sm font-medium text-slate-600">X 軸刻度間距<input id="surv-plot-x-step" type="number" step="any" min="0" class="field mt-1.5" placeholder="自動"></label>
+            <label class="text-sm font-medium text-slate-600">Y 軸下限<input id="surv-plot-y-min" type="number" step="any" min="0" max="1" value="0" class="field mt-1.5"></label>
+            <label class="text-sm font-medium text-slate-600">Y 軸上限<input id="surv-plot-y-max" type="number" step="any" min="0" max="1" value="1" class="field mt-1.5"></label>
+            <label class="text-sm font-medium text-slate-600">Y 軸刻度間距<input id="surv-plot-y-step" type="number" step="any" min="0" max="1" value="0.2" class="field mt-1.5"></label>
+            <label class="flex items-center gap-2 self-end pb-2 text-sm text-slate-600"><input id="surv-plot-ci" type="checkbox" checked class="rounded border-slate-300 text-indigo-600">顯示 95% 信賴區間</label>
+            <label class="flex items-center gap-2 self-end pb-2 text-sm text-slate-600"><input id="surv-plot-censor" type="checkbox" checked class="rounded border-slate-300 text-indigo-600">顯示設限標記</label>
+          </div>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <button id="surv-plot-update" class="action" type="button">更新存活曲線</button>
+            <button id="surv-plot-download-png" class="secondary" type="button">下載高解析度 PNG</button>
+            <button id="surv-plot-download-svg" class="secondary" type="button">下載 SVG</button>
+          </div>
+          <p id="survival-plot-message" role="status" aria-live="polite" class="mt-3 min-h-5 text-sm text-slate-500"></p>
+          <div class="mt-3 overflow-x-auto rounded-xl border border-slate-200 bg-white p-2"><div id="survival-plot-preview" role="img" aria-label="Kaplan–Meier 存活曲線預覽"></div></div>
         </div>
         <div id="survival-result" class="mt-5"></div>
         <div id="logrank-result" class="mt-5"></div>
@@ -297,25 +266,65 @@
       <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div class="mb-5">
           <h2 class="text-lg font-semibold">Cox 比例風險迴歸</h2>
-          <p class="mt-1 text-sm text-slate-500">共變數可為數值或類別欄位；類別以參考組虛擬變項編碼，結果回報 HR、95% CI、z、p 值、概似比檢定、concordance 與 Schoenfeld 比例風險診斷。</p>
+          <p class="mt-1 text-sm text-slate-500">依序選擇追蹤時間、事件欄位與事件值，再選擇想評估的因素。完整模型估計與假設診斷會保留在結果中。</p>
         </div>
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <label class="text-sm font-medium text-slate-600">存活時間<select id="cox-time" class="field mt-1.5"></select></label>
-          <label class="text-sm font-medium text-slate-600">事件狀態欄<select id="cox-event" class="field mt-1.5"></select></label>
-          <label class="text-sm font-medium text-slate-600">事件發生的欄位值<select id="cox-event-value" class="field mt-1.5"></select></label>
+        <div class="grid gap-4 sm:grid-cols-3">
+          <label class="text-sm font-medium text-slate-600">1. 追蹤時間<select id="cox-time" class="field mt-1.5"></select><span class="mt-1 block text-xs font-normal text-slate-400">例如存活月份或追蹤天數</span></label>
+          <label class="text-sm font-medium text-slate-600">2. 事件欄位<select id="cox-event" class="field mt-1.5"></select><span class="mt-1 block text-xs font-normal text-slate-400">記錄事件是否發生的欄位</span></label>
+          <label class="text-sm font-medium text-slate-600">3. 事件值<select id="cox-event-value" class="field mt-1.5"></select><span class="mt-1 block text-xs font-normal text-slate-400">其餘非空值會視為尚未觀察到事件</span></label>
         </div>
-        <fieldset class="mt-4">
-          <legend class="mb-2 text-sm font-medium text-slate-600">模型共變數（可複選）</legend>
-          <div id="cox-covariates" class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3"></div>
-        </fieldset>
-        <button class="action mt-4" data-action="cox" type="button">估計 Cox 模型</button>
+        <details class="mt-4 rounded-xl border border-slate-200">
+          <summary class="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-slate-700">
+            選擇分析因素 <span id="cox-covariates-summary" class="ml-2 font-normal text-slate-500">尚未選擇</span>
+          </summary>
+          <div class="border-t border-slate-100 px-4 py-3">
+            <p class="mb-3 text-xs text-slate-500">勾選要納入模型的因素，可選數值或類別欄位。至少選擇一項；類別欄位會自動建立參考組比較。</p>
+            <div id="cox-covariates" class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3"></div>
+          </div>
+        </details>
+        <button id="analysis-cox-button" class="action mt-4 scroll-mt-6" data-action="cox" type="button">執行 Cox 分析</button>
         <div id="cox-result" class="mt-5"></div>
+        <div id="cox-forest-section" class="mt-5 hidden">
+          <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold text-slate-800">Cox 迴歸森林圖</h3>
+              <p class="text-xs text-slate-500">點為 HR，橫線為 95% 信賴區間；垂直線表示 HR = 1。</p>
+            </div>
+            <div class="flex gap-2">
+              <button id="cox-forest-download-png" class="secondary" type="button">下載 PNG</button>
+              <button id="cox-forest-download-svg" class="secondary" type="button">下載 SVG</button>
+            </div>
+          </div>
+          <p id="cox-forest-message" role="status" aria-live="polite" class="mb-2 min-h-5 text-sm text-slate-500"></p>
+          <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white p-2"><div id="cox-forest-plot" role="img" aria-label="Cox 迴歸風險比森林圖"></div></div>
+          <details class="mt-3 rounded-xl border border-slate-200">
+            <summary class="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-slate-700">調整森林圖外觀</summary>
+            <div class="border-t border-slate-100 p-4">
+              <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <label class="text-sm font-medium text-slate-600">圖表標題<input id="cox-forest-title" class="field mt-1.5" value="Cox 迴歸風險比（HR）"></label>
+                <label class="text-sm font-medium text-slate-600">HR 軸標籤<input id="cox-forest-xlabel" class="field mt-1.5" value="風險比（HR）"></label>
+                <label class="text-sm font-medium text-slate-600">字型<select id="cox-forest-font" class="field mt-1.5"><option>Arial</option><option>Helvetica</option><option>Times New Roman</option><option>Georgia</option><option>Verdana</option><option>Noto Sans TC</option><option>PingFang TC</option></select></label>
+                <label class="text-sm font-medium text-slate-600">字級（8–24 pt）<input id="cox-forest-font-size" type="number" min="8" max="24" step="1" value="12" class="field mt-1.5"></label>
+                <label class="text-sm font-medium text-slate-600">配色<select id="cox-forest-color" class="field mt-1.5"><option value="#4f46e5">靛藍</option><option value="#0173b2">藍色（色盲友善）</option><option value="#029e73">綠色</option><option value="#d55e00">橘紅</option><option value="#cc78bc">紫紅</option><option value="#334155">石板灰</option></select></label>
+                <label class="text-sm font-medium text-slate-600">HR 軸尺度<select id="cox-forest-scale" class="field mt-1.5"><option value="log">對數（建議）</option><option value="linear">線性</option></select></label>
+                <label class="text-sm font-medium text-slate-600">HR 軸下限<input id="cox-forest-x-min" type="number" min="0" step="any" class="field mt-1.5" placeholder="自動"></label>
+                <label class="text-sm font-medium text-slate-600">HR 軸上限<input id="cox-forest-x-max" type="number" min="0" step="any" class="field mt-1.5" placeholder="自動"></label>
+                <label class="text-sm font-medium text-slate-600">因素排序<select id="cox-forest-sort" class="field mt-1.5"><option value="input">依模型順序</option><option value="hr-ascending">HR 由低至高</option><option value="hr-descending">HR 由高至低</option></select></label>
+                <label class="text-sm font-medium text-slate-600">點大小（4–20）<input id="cox-forest-marker-size" type="number" min="4" max="20" step="1" value="10" class="field mt-1.5"></label>
+                <label class="flex items-center gap-2 self-end pb-2 text-sm text-slate-600"><input id="cox-forest-reference" type="checkbox" checked class="rounded border-slate-300 text-indigo-600">顯示 HR = 1 參考線</label>
+                <label class="flex items-center gap-2 self-end pb-2 text-sm text-slate-600"><input id="cox-forest-grid" type="checkbox" checked class="rounded border-slate-300 text-indigo-600">顯示垂直網格線</label>
+              </div>
+              <button id="cox-forest-update" class="action mt-4" type="button">套用圖表設定</button>
+            </div>
+          </details>
+        </div>
       </section>
+      </div>
 
-      <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section id="analysis-plots" data-analysis-page="plots" class="scroll-mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div class="mb-5">
-          <h2 class="text-lg font-semibold">投稿級 seaborn 圖表</h2>
-          <p class="mt-1 text-sm text-slate-500">調整圖型、字型、字級、軸範圍與刻度後預覽；另可匯出 600 dpi PNG 或向量 SVG。</p>
+          <h2 class="text-lg font-semibold">投稿級統計圖表</h2>
+          <p class="mt-1 text-sm text-slate-500">製作盒鬚圖、散佈圖或長條圖，調整字型、字級、配色、標題與座標軸後預覽；可匯出高解析度 PNG 或向量 SVG 供投稿排版。</p>
         </div>
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <label class="text-sm font-medium text-slate-600">圖型<select id="plot-kind" class="field mt-1.5"><option value="box">盒鬚圖</option><option value="scatter">散佈圖</option><option value="bar">長條圖（平均值 ± 95% CI）</option></select></label>
@@ -341,450 +350,19 @@
           <button id="download-svg-button" class="secondary" type="button">下載 SVG</button>
         </div>
         <p id="plot-message" role="status" aria-live="polite" class="mt-3 min-h-5 text-sm text-slate-500"></p>
-        <div class="mt-3 overflow-x-auto rounded-xl border border-slate-200 bg-white p-2"><img id="plot-preview" alt="seaborn 圖表預覽" class="mx-auto hidden max-h-[34rem] max-w-full object-contain"></div>
+        <div class="mt-3 overflow-x-auto rounded-xl border border-slate-200 bg-white p-2"><div id="plot-preview" role="img" aria-label="統計圖表預覽"></div></div>
       </section>
         </div>
     <footer class="mt-8 border-t border-slate-200 pt-4 text-xs leading-5 text-slate-500">
-    檢定以 SciPy、pandas 與 lifelines 計算；圖表使用 seaborn／Matplotlib。ANOVA 與非母數事後兩兩比較未自動執行；Cox 比例風險診斷仍需結合圖形與研究設計判讀。請在投稿前確認時間單位、事件編碼、假設、缺失值處理與多重比較校正。
+    統計計算與圖表均於此瀏覽器分頁中執行；資料不會傳送至分析伺服器。ANOVA 與非母數事後兩兩比較未自動執行；Cox 比例風險診斷為 Schoenfeld 殘差趨勢近似檢查，仍需結合圖形與研究設計判讀。請在投稿前確認時間單位、事件編碼、假設、缺失值處理與多重比較校正。
     </footer>
       </section>
     </main>
     <footer class="mt-8 border-t border-slate-200 pt-4 text-xs leading-5 text-slate-500">
-      範例資料為模擬銷售紀錄。匯入資料只在目前瀏覽器記憶體中處理，不會上傳；Tailwind CSS 與 Chart.js 由 CDN 載入。
-      CSV 欄位格式：<code class="rounded bg-slate-100 px-1 py-0.5">日期,類別,金額</code>（日期建議使用 YYYY-MM-DD）。
+      CSV／Excel 資料只在此瀏覽器分頁記憶體中處理；不會上傳至外部網站。版面、試算表解析、統計函式與圖表程式由 CDN 載入，首次使用需要網路連線。支援 UTF-8／Big5 CSV、XLSX 與 XLS。
     </footer>
   </div>
 
-  <script>
-    const categories = [
-      { name: '電子產品', values: [58000, 62000, 61000, 72000, 76000, 81000, 89000, 85000, 94000, 101000, 110000, 125000] },
-      { name: '居家生活', values: [32000, 35000, 37000, 39000, 42000, 45000, 47000, 48000, 52000, 55000, 59000, 64000] },
-      { name: '服飾配件', values: [24000, 26000, 25000, 28000, 30000, 31000, 33000, 35000, 37000, 38000, 41000, 45000] },
-      { name: '食品飲料', values: [18000, 19000, 21000, 22000, 23000, 24000, 25000, 26000, 28000, 29000, 31000, 33000] }
-    ];
-    const demoData = categories.flatMap(({ name, values }, categoryIndex) => values.map((amount, index) => {
-      const month = index + 1;
-      const day = month === 2 && categoryIndex === 3 ? 28 : (categoryIndex + 1) * 7 + 1;
-      return {
-      date: `2025-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
-      category: name,
-      amount
-      };
-    }));
-    let records = demoData;
-    let trendChart;
-    let categoryChart;
-    let shareChart;
-    const money = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 0 });
-    const chartPalettes = {
-      indigo: ['#4f46e5', '#06b6d4', '#f59e0b', '#ec4899', '#10b981', '#8b5cf6', '#f97316', '#64748b'],
-      ocean: ['#0369a1', '#0891b2', '#4f46e5', '#0d9488', '#2563eb', '#14b8a6', '#64748b', '#1d4ed8'],
-      sunset: ['#ea580c', '#e11d48', '#f59e0b', '#9333ea', '#f97316', '#be123c', '#64748b', '#7c2d12'],
-      forest: ['#15803d', '#0f766e', '#84cc16', '#a16207', '#059669', '#65a30d', '#475569', '#166534'],
-      berry: ['#9333ea', '#db2777', '#4f46e5', '#e11d48', '#a21caf', '#7c3aed', '#c026d3', '#64748b'],
-      monochrome: ['#0f172a', '#334155', '#475569', '#64748b', '#94a3b8', '#cbd5e1', '#1e293b', '#e2e8f0']
-    };
-    const defaultChartTitles = {
-      trend: '每月銷售趨勢',
-      category: '各類別銷售比較',
-      share: '類別營收佔比'
-    };
-
-    const byId = id => document.getElementById(id);
-    const formatMoney = value => `NT$ ${money.format(value)}`;
-
-    function filteredRecords() {
-      const from = byId('date-from').value;
-      const to = byId('date-to').value;
-      const category = byId('category-filter').value;
-      return records.filter(record =>
-        (!from || record.date >= from) &&
-        (!to || record.date <= to) &&
-        (!category || record.category === category)
-      );
-    }
-
-    function updateDashboard() {
-      const selected = filteredRecords();
-      const total = selected.reduce((sum, record) => sum + record.amount, 0);
-      const maximum = selected.reduce((best, record) => !best || record.amount > best.amount ? record : best, null);
-      byId('kpi-count').textContent = selected.length.toLocaleString('zh-TW');
-      byId('kpi-total').textContent = formatMoney(total);
-      byId('kpi-average').textContent = formatMoney(selected.length ? total / selected.length : 0);
-      byId('kpi-maximum').textContent = maximum ? formatMoney(maximum.amount) : '—';
-      byId('kpi-maximum-detail').textContent = maximum ? `${maximum.date} · ${maximum.category}` : '目前篩選中沒有紀錄';
-
-      const monthly = new Map();
-      const byCategory = new Map();
-      selected.forEach(record => {
-        const month = record.date.slice(0, 7);
-        monthly.set(month, (monthly.get(month) || 0) + record.amount);
-        byCategory.set(record.category, (byCategory.get(record.category) || 0) + record.amount);
-      });
-      const months = [...monthly.keys()].sort();
-      const categoryNames = [...byCategory.keys()].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
-      const categoryValues = categoryNames.map(name => byCategory.get(name));
-
-      if (!trendChart) {
-        trendChart = new Chart(byId('trend-chart'), {
-          type: 'line',
-          data: { labels: months, datasets: [{ label: '銷售金額', data: months.map(month => monthly.get(month)), borderColor: '#4f46e5', backgroundColor: 'rgba(79, 70, 229, 0.12)', fill: true, tension: 0.35, pointRadius: 3, pointHoverRadius: 5 }] },
-          options: chartOptions('金額', readDashboardChartSettings())
-        });
-        categoryChart = new Chart(byId('category-chart'), {
-          type: 'bar',
-          data: { labels: categoryNames, datasets: [{ label: '銷售金額', data: categoryValues, backgroundColor: categoryNames.map((_, i) => chartPalettes.indigo[i % chartPalettes.indigo.length]), borderRadius: 7 }] },
-          options: chartOptions('金額', readDashboardChartSettings())
-        });
-        shareChart = new Chart(byId('share-chart'), {
-          type: 'doughnut',
-          data: { labels: categoryNames, datasets: [{ data: categoryValues, backgroundColor: categoryNames.map((_, i) => chartPalettes.indigo[i % chartPalettes.indigo.length]), borderWidth: 0, hoverOffset: 6 }] },
-          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 18 } }, tooltip: { callbacks: { label: context => `${context.label}：${formatMoney(context.raw)}（${total ? (context.raw / total * 100).toFixed(1) : '0.0'}%）` } } } }
-        });
-      } else {
-        trendChart.data.labels = months;
-        trendChart.data.datasets[0].data = months.map(month => monthly.get(month));
-        trendChart.update();
-        categoryChart.data.labels = categoryNames;
-        categoryChart.data.datasets[0].data = categoryValues;
-        categoryChart.data.datasets[0].backgroundColor = categoryNames.map((_, i) => chartPalettes.indigo[i % chartPalettes.indigo.length]);
-        categoryChart.update();
-        shareChart.data.labels = categoryNames;
-        shareChart.data.datasets[0].data = categoryValues;
-        shareChart.data.datasets[0].backgroundColor = categoryNames.map((_, i) => chartPalettes.indigo[i % chartPalettes.indigo.length]);
-        shareChart.update();
-      }
-      applyDashboardChartSettings();
-    }
-
-    function readDashboardChartSettings() {
-      const settings = {
-        font: byId('sales-chart-font').value,
-        fontSize: Number(byId('sales-chart-font-size').value),
-        palette: byId('sales-chart-palette').value,
-        accent: byId('sales-chart-accent').value,
-        height: Number(byId('sales-chart-height').value),
-        xLabel: byId('sales-x-label').value.trim(),
-        yLabel: byId('sales-y-label').value.trim(),
-        xStep: Number(byId('sales-x-step').value),
-        yMin: byId('sales-y-min').value === '' ? undefined : Number(byId('sales-y-min').value),
-        yMax: byId('sales-y-max').value === '' ? undefined : Number(byId('sales-y-max').value),
-        yStep: byId('sales-y-step').value === '' ? undefined : Number(byId('sales-y-step').value)
-      };
-      const valid = settings.fontSize >= 8 && settings.fontSize <= 24 &&
-        settings.height >= 240 && settings.height <= 600 &&
-        Number.isInteger(settings.xStep) && settings.xStep >= 1 && settings.xStep <= 24 &&
-        (settings.yMin === undefined || Number.isFinite(settings.yMin)) &&
-        (settings.yMax === undefined || Number.isFinite(settings.yMax)) &&
-        (settings.yStep === undefined || (Number.isFinite(settings.yStep) && settings.yStep > 0)) &&
-        (settings.yMin === undefined || settings.yMax === undefined || settings.yMin < settings.yMax);
-      if (!valid) {
-        byId('sales-chart-message').textContent = '設定無效：請確認字級、高度、刻度間距為有效範圍，且 Y 軸下限小於上限。';
-        byId('sales-chart-message').className = 'px-5 pb-4 text-sm text-rose-600';
-        return null;
-      }
-      byId('sales-chart-message').textContent = '';
-      byId('sales-chart-message').className = 'px-5 pb-4 text-sm text-slate-500';
-      return settings;
-    }
-
-    function hexToRgba(hex, alpha) {
-      const value = hex.slice(1);
-      const red = parseInt(value.slice(0, 2), 16);
-      const green = parseInt(value.slice(2, 4), 16);
-      const blue = parseInt(value.slice(4, 6), 16);
-      return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
-    }
-
-    function chartOptions(axisTitle, settings) {
-      return {
-        responsive: true,
-        maintainAspectRatio: false,
-        interaction: { intersect: false, mode: 'index' },
-        font: { family: settings.font, size: settings.fontSize },
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            titleFont: { family: settings.font, size: settings.fontSize },
-            bodyFont: { family: settings.font, size: settings.fontSize },
-            callbacks: { label: context => ` ${formatMoney(context.raw)}` }
-          }
-        },
-        scales: {
-          y: {
-            beginAtZero: settings.yMin === undefined && settings.yMax === undefined,
-            min: settings.yMin,
-            max: settings.yMax,
-            title: { display: Boolean(settings.yLabel || axisTitle), text: settings.yLabel || axisTitle, font: { family: settings.font, size: settings.fontSize } },
-            ticks: {
-              stepSize: settings.yStep,
-              font: { family: settings.font, size: settings.fontSize },
-              callback: value => `${Number(value) / 1000}k`
-            },
-            grid: { color: '#f1f5f9' }
-          },
-          x: {
-            title: { display: Boolean(settings.xLabel), text: settings.xLabel, font: { family: settings.font, size: settings.fontSize } },
-            ticks: {
-              font: { family: settings.font, size: settings.fontSize },
-              callback(value, index) {
-                return index % settings.xStep === 0 ? this.getLabelForValue(value) : '';
-              }
-            },
-            grid: { display: false }
-          }
-        }
-      };
-    }
-
-    function applyDashboardChartSettings() {
-      const settings = readDashboardChartSettings();
-      if (!settings) return;
-      const colors = [...chartPalettes[settings.palette]];
-      colors[0] = settings.accent;
-      document.querySelectorAll('.chart-wrap').forEach(element => {
-        element.style.height = `${settings.height}px`;
-      });
-
-      const titles = {};
-      ['trend', 'category', 'share'].forEach(kind => {
-        const title = byId(`sales-title-${kind}`).value.trim() || defaultChartTitles[kind];
-        titles[kind] = title;
-        byId(`sales-chart-heading-${kind}`).textContent = title;
-        byId(`sales-chart-heading-${kind}`).style.fontFamily = settings.font;
-        byId(`sales-chart-heading-${kind}`).style.fontSize = `${settings.fontSize + 2}px`;
-      });
-
-      const chartConfigs = [
-        { chart: trendChart, kind: 'trend', scale: true },
-        { chart: categoryChart, kind: 'category', scale: true },
-        { chart: shareChart, kind: 'share', scale: false }
-      ];
-      chartConfigs.forEach(({ chart, kind, scale }) => {
-        chart.options.font = { family: settings.font, size: settings.fontSize };
-        chart.options.plugins.legend = {
-          ...chart.options.plugins.legend,
-          display: kind === 'share',
-          position: 'bottom',
-          labels: { usePointStyle: true, padding: 18, color: '#475569', font: { family: settings.font, size: settings.fontSize } }
-        };
-        chart.options.plugins.tooltip.titleFont = { family: settings.font, size: settings.fontSize };
-        chart.options.plugins.tooltip.bodyFont = { family: settings.font, size: settings.fontSize };
-
-        if (kind === 'trend') {
-          chart.data.datasets[0].borderColor = settings.accent;
-          chart.data.datasets[0].backgroundColor = hexToRgba(settings.accent, 0.14);
-          chart.data.datasets[0].pointBackgroundColor = settings.accent;
-        } else {
-          chart.data.datasets[0].backgroundColor = chart.data.labels.map((_, index) => colors[index % colors.length]);
-        }
-
-        if (scale) {
-          chart.options.scales = chartOptions(settings.yLabel, settings).scales;
-          chart.options.scales.y.title.text = settings.yLabel || '銷售金額（NT$）';
-          chart.options.scales.x.title.text = settings.xLabel || (kind === 'trend' ? '月份' : '產品類別');
-          if (kind === 'category' && chart.data.labels.length) {
-            chart.options.scales.x.ticks.maxRotation = 45;
-          }
-        }
-        chart.update();
-      });
-    }
-
-    function refreshCategoryOptions() {
-      const select = byId('category-filter');
-      const previous = select.value;
-      const names = [...new Set(records.map(record => record.category))].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
-      select.replaceChildren(new Option('所有類別', ''), ...names.map(name => new Option(name, name)));
-      select.value = names.includes(previous) ? previous : '';
-    }
-
-    function resetDateRange() {
-      const dates = records.map(record => record.date).sort();
-      byId('date-from').value = dates[0] || '';
-      byId('date-to').value = dates.at(-1) || '';
-    }
-
-    function parseCsvRows(text) {
-      const rows = [];
-      let row = [];
-      let field = '';
-      let quoted = false;
-      const source = text.replace(/^\uFEFF/, '');
-      for (let i = 0; i < source.length; i += 1) {
-        const char = source[i];
-        if (quoted) {
-          if (char === '"' && source[i + 1] === '"') {
-            field += '"';
-            i += 1;
-          } else if (char === '"') {
-            quoted = false;
-          } else {
-            field += char;
-          }
-        } else if (char === '"' && field.length === 0) {
-          quoted = true;
-        } else if (char === ',') {
-          row.push(field);
-          field = '';
-        } else if (char === '\n' || char === '\r') {
-          if (char === '\r' && source[i + 1] === '\n') i += 1;
-          row.push(field);
-          if (row.some(value => value.trim() !== '')) rows.push(row);
-          row = [];
-          field = '';
-        } else {
-          field += char;
-        }
-      }
-      if (quoted) throw new Error('CSV 引號格式不完整。');
-      row.push(field);
-      if (row.some(value => value.trim() !== '')) rows.push(row);
-      return rows;
-    }
-
-    function salesColumnIndexes(headerRow) {
-      const headers = headerRow.map(value => String(value).trim().toLowerCase());
-      const findColumn = aliases => headers.findIndex(header => aliases.includes(header));
-      const dateIndex = findColumn(['日期', 'date']);
-      const categoryIndex = findColumn(['類別', '分類', 'category']);
-      const amountIndex = findColumn(['金額', '銷售額', 'amount', 'sales', 'revenue']);
-      return [dateIndex, categoryIndex, amountIndex].includes(-1) ? null : { dateIndex, categoryIndex, amountIndex };
-    }
-
-    function recordsFromRows(rows, excelDates = false) {
-      if (rows.length < 2) throw new Error('檔案沒有可匯入的資料列。');
-      const columns = salesColumnIndexes(rows[0]);
-      if (!columns) {
-        throw new Error('找不到必要欄位。請使用「日期、類別、金額」或 date、category、amount。');
-      }
-
-      const { dateIndex, categoryIndex, amountIndex } = columns;
-      const imported = [];
-      rows.slice(1).forEach((values, index) => {
-        if (!values.some(value => String(value ?? '').trim() !== '')) return;
-        const line = index + 2;
-        const dateValue = values[dateIndex];
-        const category = String(values[categoryIndex] ?? '').trim();
-        const amountValue = String(values[amountIndex] ?? '').trim().replace(/,/g, '').replace(/^(NTD|NT\$|\$)/i, '').trim();
-        let isoDate = '';
-        if (dateValue instanceof Date && !Number.isNaN(dateValue.getTime())) {
-          isoDate = `${dateValue.getUTCFullYear()}-${String(dateValue.getUTCMonth() + 1).padStart(2, '0')}-${String(dateValue.getUTCDate()).padStart(2, '0')}`;
-        } else if (excelDates && typeof dateValue === 'number' && Number.isFinite(dateValue) && window.XLSX?.SSF) {
-          const dateParts = window.XLSX.SSF.parse_date_code(dateValue);
-          if (dateParts) isoDate = `${dateParts.y}-${String(dateParts.m).padStart(2, '0')}-${String(dateParts.d).padStart(2, '0')}`;
-        } else {
-          const dateText = String(dateValue ?? '').trim();
-          const slashDate = dateText.match(/^(\d{4})[/.](\d{1,2})[/.](\d{1,2})$/);
-          isoDate = /^\d{4}-\d{2}-\d{2}$/.test(dateText) ? dateText : slashDate
-            ? `${slashDate[1]}-${slashDate[2].padStart(2, '0')}-${slashDate[3].padStart(2, '0')}`
-            : (() => {
-            const parsed = new Date(dateText);
-            return Number.isNaN(parsed.getTime()) ? '' : parsed.toISOString().slice(0, 10);
-          })();
-        }
-        const amount = Number(amountValue);
-        const parsedISODate = isoDate ? new Date(`${isoDate}T00:00:00Z`) : null;
-        if (!isoDate || Number.isNaN(parsedISODate.getTime()) || parsedISODate.toISOString().slice(0, 10) !== isoDate || !category || !amountValue || !Number.isFinite(amount)) {
-          throw new Error(`第 ${line} 列日期、類別或金額無效，請修正後重新匯入。`);
-        }
-        imported.push({ date: isoDate, category, amount });
-      });
-      if (!imported.length) throw new Error('檔案沒有可匯入的資料列。');
-      return imported;
-    }
-
-    function parseCSV(text) {
-      return recordsFromRows(parseCsvRows(text));
-    }
-
-    async function parseSalesFile(file) {
-      const isExcel = /\.(xlsx|xls)$/i.test(file.name);
-      if (!isExcel) {
-        const bytes = await file.arrayBuffer();
-        let text;
-        try {
-          text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-        } catch {
-          try {
-            text = new TextDecoder('big5', { fatal: true }).decode(bytes);
-          } catch {
-            throw new Error('CSV 編碼無法辨識，請另存為 UTF-8 或 Big5 格式。');
-          }
-        }
-        return parseCSV(text);
-      }
-
-      if (!window.XLSX) throw new Error('Excel 解析程式載入失敗，請確認網路連線後重新整理頁面。');
-      const workbook = window.XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
-      for (const sheetName of workbook.SheetNames) {
-        const rows = window.XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { header: 1, raw: true, defval: '' });
-        if (rows.length && salesColumnIndexes(rows[0])) {
-          return recordsFromRows(rows, true);
-        }
-      }
-      throw new Error('Excel 工作表中找不到必要欄位。請使用「日期、類別、金額」或 date、category、amount。');
-    }
-
-    byId('upload-button').addEventListener('click', () => byId('csv-file').click());
-    byId('csv-file').addEventListener('change', async event => {
-      const file = event.target.files[0];
-      if (!file) return;
-      try {
-        const imported = await parseSalesFile(file);
-        records = imported;
-        refreshCategoryOptions();
-        byId('category-filter').value = '';
-        resetDateRange();
-        byId('data-source').textContent = `目前資料：${file.name}（${records.length.toLocaleString('zh-TW')} 筆）`;
-        byId('status-message').textContent = `已匯入 ${records.length.toLocaleString('zh-TW')} 筆資料，圖表已更新。`;
-        byId('status-message').className = 'mt-3 min-h-5 text-sm text-slate-500';
-        updateDashboard();
-      } catch (error) {
-        byId('status-message').textContent = `匯入失敗：${error.message}`;
-        byId('status-message').className = 'mt-3 min-h-5 text-sm text-rose-600';
-      } finally {
-        event.target.value = '';
-      }
-    });
-
-    const defaultSalesChartSettings = {
-      'sales-title-trend': '每月銷售趨勢',
-      'sales-title-category': '各類別銷售比較',
-      'sales-title-share': '類別營收佔比',
-      'sales-chart-font': 'system-ui',
-      'sales-chart-font-size': '12',
-      'sales-chart-palette': 'indigo',
-      'sales-chart-accent': '#4f46e5',
-      'sales-chart-height': '288',
-      'sales-x-label': '月份／產品類別',
-      'sales-y-label': '銷售金額（NT$）',
-      'sales-x-step': '1',
-      'sales-y-min': '',
-      'sales-y-max': '',
-      'sales-y-step': ''
-    };
-    Object.keys(defaultSalesChartSettings).forEach(id => {
-      byId(id).addEventListener('input', updateDashboard);
-      byId(id).addEventListener('change', updateDashboard);
-    });
-    byId('sales-chart-reset').addEventListener('click', () => {
-      Object.entries(defaultSalesChartSettings).forEach(([id, value]) => { byId(id).value = value; });
-      updateDashboard();
-    });
-
-    ['date-from', 'date-to', 'category-filter'].forEach(id => {
-      byId(id).addEventListener('change', () => {
-        byId('status-message').textContent = '';
-        byId('status-message').className = 'mt-3 min-h-5 text-sm text-slate-500';
-        updateDashboard();
-      });
-    });
-
-    refreshCategoryOptions();
-    resetDateRange();
-    updateDashboard();
-  </script>
   <script>
     (() => {
     const $ = id => document.getElementById(id);
@@ -792,19 +370,821 @@
     let fontNames = [];
     let datasetRows = 0;
     let missingRows = 0;
+    let missingCells = 0;
+    let dataset = [];
+    let datasetRowIds = [];
+    let nextRowId = 2;
+    let datasetPage = 1;
+    const datasetPageSize = 10;
+    let latestSurvivalResult = null;
+    let latestCoxResult = null;
+    const analysisPageNames = new Set(['descriptive', 'parametric', 'chi-square', 'survival', 'plots']);
+
+    function renderAnalysisPage() {
+      const requestedPage = location.hash.slice(1).replace(/^page-/, '');
+      const page = analysisPageNames.has(requestedPage) ? requestedPage : 'descriptive';
+      document.querySelectorAll('[data-analysis-page]').forEach(section => {
+        section.classList.toggle('hidden', section.dataset.analysisPage !== page);
+      });
+      document.querySelectorAll('[data-analysis-page-link]').forEach(link => {
+        const active = link.dataset.analysisPageLink === page;
+        link.setAttribute('aria-current', active ? 'page' : 'false');
+        link.classList.toggle('bg-indigo-50', active);
+        link.classList.toggle('text-indigo-700', active);
+      });
+    }
+
+    window.addEventListener('hashchange', () => {
+      renderAnalysisPage();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    renderAnalysisPage();
 
     async function api(path, body) {
-      const response = await fetch(path, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-        body: JSON.stringify(body)
+      const result = analyzeLocally(path, body);
+      return { json: async () => result };
+    }
+
+    function isMissing(value) {
+      return value == null || (typeof value === 'string' && ['', 'na', 'n/a', 'nan', 'null', 'undefined'].includes(value.trim().toLowerCase()));
+    }
+
+    function sortValues(values) {
+      return [...values].sort((a, b) => String(a).localeCompare(String(b), 'zh-Hant', { numeric: true }));
+    }
+
+    function inspectData(rows, rowIds = null) {
+      if (!rows.length || !rows[0] || Object.keys(rows[0]).length < 2) throw new Error('檔案必須至少包含兩個欄位與一筆資料。');
+      const names = Object.keys(rows[0]).map(name => String(name).trim());
+      if (names.some(name => !name) || new Set(names).size !== names.length) throw new Error('欄位名稱不可空白或重複，請整理資料表標題列。');
+      rows = rows.map(row => Object.fromEntries(names.map(name => [name, isMissing(row[name]) ? null : row[name]])));
+      datasetRowIds = rowIds || rows.map(() => nextRowId++);
+      columns = names.map(name => {
+        const values = rows.map(row => row[name]);
+        const valid = values.filter(value => value != null);
+        const numericCount = valid.filter(value => Number.isFinite(Number(value))).length;
+        return {
+          name,
+          kind: valid.length >= 2 && numericCount >= valid.length * 0.8 ? 'numeric' : 'categorical',
+          missing: values.filter(value => value == null).length,
+          unique_count: new Set(valid.map(String)).size,
+          values: sortValues(new Set(valid.map(value => String(value)))).slice(0, 100)
+        };
       });
-      if (!response.ok) {
-        let detail = `服務回應錯誤（${response.status}）。`;
-        try { detail = (await response.json()).error || detail; } catch (_) {}
-        throw new Error(detail);
+      dataset = rows;
+      datasetRows = rows.length;
+      missingRows = rows.filter(row => columns.some(column => row[column.name] == null)).length;
+      missingCells = columns.reduce((sum, column) => sum + column.missing, 0);
+      datasetPage = Math.min(datasetPage, Math.max(1, Math.ceil(datasetRows / datasetPageSize)));
+      return { rows: datasetRows, columns, missing_rows: missingRows, missing_cells: missingCells };
+    }
+
+    async function parseFile(file) {
+      if (typeof XLSX === 'undefined') throw new Error('無法載入試算表解析程式庫；請確認網路可連線後重新整理頁面。');
+      const extension = file.name.split('.').pop().toLowerCase();
+      if (!['csv', 'xls', 'xlsx'].includes(extension)) throw new Error('不支援此檔案格式；請選擇 CSV、XLS 或 XLSX。');
+      let workbook;
+      if (extension === 'csv') {
+        const bytes = await file.arrayBuffer();
+        let text;
+        try {
+          text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+        } catch (_) {
+          try { text = new TextDecoder('big5').decode(bytes); }
+          catch (_) { throw new Error('無法解讀 CSV 編碼；請另存為 UTF-8 CSV 後再上傳。'); }
+        }
+        workbook = XLSX.read(text, { type: 'string', raw: false });
+      } else {
+        workbook = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: false, raw: false });
       }
-      return response;
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      if (!sheet) throw new Error('檔案中找不到工作表。');
+      const grid = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: null, raw: false, blankrows: true });
+      if (grid.length < 2) throw new Error('檔案必須至少包含標題列與一筆資料。');
+      const names = grid[0].map(value => String(value ?? '').trim());
+      if (names.length < 2 || names.some(name => !name) || new Set(names).size !== names.length) {
+        throw new Error('欄位名稱不可空白或重複，且至少需要兩個欄位。');
+      }
+      const sourceRows = grid.slice(1).map((row, index) => ({ row, rowId: index + 2 }))
+        .filter(item => item.row.some(value => !isMissing(value)));
+      const rows = sourceRows.map(({ row }) =>
+        Object.fromEntries(names.map((name, index) => [name, row[index] == null ? null : row[index]]))
+      );
+      return { filename: file.name, ...inspectData(rows, sourceRows.map(item => item.rowId)) };
+    }
+
+    function requireColumn(name) {
+      if (!columns.some(column => column.name === name)) throw new Error('請選擇有效的資料欄位。');
+    }
+
+    function numeric(value) {
+      if (isMissing(value)) return null;
+      const result = Number(value);
+      return Number.isFinite(result) ? result : null;
+    }
+
+    function valuesFor(name) {
+      requireColumn(name);
+      return dataset.map(row => row[name]);
+    }
+
+    function mean(values) { return values.reduce((sum, value) => sum + value, 0) / values.length; }
+    function variance(values) {
+      if (values.length < 2) return null;
+      const average = mean(values);
+      return values.reduce((sum, value) => sum + (value - average) ** 2, 0) / (values.length - 1);
+    }
+    function quantile(values, q) {
+      const sorted = [...values].sort((a, b) => a - b);
+      const position = (sorted.length - 1) * q;
+      const lower = Math.floor(position);
+      const fraction = position - lower;
+      return sorted[lower] + (sorted[Math.min(lower + 1, sorted.length - 1)] - sorted[lower]) * fraction;
+    }
+    function summarize(values) {
+      const clean = values.filter(Number.isFinite);
+      if (!clean.length) throw new Error('所選欄位沒有有效數值。');
+      const average = mean(clean);
+      const sd = variance(clean) == null ? null : Math.sqrt(variance(clean));
+      const bounds = clean.reduce((result, value) => [Math.min(result[0], value), Math.max(result[1], value)], [Infinity, -Infinity]);
+      return {
+        n: clean.length, missing: values.length - clean.length, mean: average, sd,
+        se: sd == null ? null : sd / Math.sqrt(clean.length), median: quantile(clean, 0.5),
+        q1: quantile(clean, 0.25), q3: quantile(clean, 0.75),
+        min: bounds[0], max: bounds[1]
+      };
+    }
+    function tiedRanks(values) {
+      const sorted = values.map((value, index) => ({ value, index })).sort((a, b) => a.value - b.value);
+      const ranks = Array(values.length);
+      const ties = [];
+      for (let start = 0; start < sorted.length;) {
+        let end = start + 1;
+        while (end < sorted.length && sorted[end].value === sorted[start].value) end++;
+        const rank = (start + 1 + end) / 2;
+        for (let i = start; i < end; i++) ranks[sorted[i].index] = rank;
+        if (end - start > 1) ties.push(end - start);
+        start = end;
+      }
+      return { ranks, ties };
+    }
+    function logGamma(value) {
+      const coefficients = [676.5203681218851,-1259.1392167224028,771.3234287776531,-176.6150291621406,12.507343278686905,-0.13857109526572012,9.984369578019572e-6,1.5056327351493116e-7];
+      if (value < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * value)) - logGamma(1 - value);
+      const shifted = value - 1;
+      let x = 0.9999999999998099;
+      coefficients.forEach((coefficient, index) => { x += coefficient / (shifted + index + 1); });
+      const t = shifted + coefficients.length - 0.5;
+      return 0.9189385332046727 + (shifted + 0.5) * Math.log(t) - t + Math.log(x);
+    }
+
+    function regularizedGammaQ(a, x) {
+      if (x <= 0) return 1;
+      const logFactor = -x + a * Math.log(x) - logGamma(a);
+      if (x < a + 1) {
+        let term = 1 / a, sum = term, denominator = a;
+        for (let i = 1; i <= 1000; i++) {
+          denominator += 1;
+          term *= x / denominator;
+          sum += term;
+          if (Math.abs(term) < Math.abs(sum) * 1e-15) break;
+        }
+        return Math.max(0, Math.min(1, 1 - sum * Math.exp(logFactor)));
+      }
+      let b = x + 1 - a, c = 1e300, d = 1 / b, h = d;
+      for (let i = 1; i <= 1000; i++) {
+        const an = -i * (i - a);
+        b += 2;
+        d = an * d + b;
+        if (Math.abs(d) < 1e-300) d = 1e-300;
+        c = b + an / c;
+        if (Math.abs(c) < 1e-300) c = 1e-300;
+        d = 1 / d;
+        const delta = d * c;
+        h *= delta;
+        if (Math.abs(delta - 1) < 1e-15) break;
+      }
+      return Math.max(0, Math.min(1, Math.exp(logFactor) * h));
+    }
+
+    function betaContinuedFraction(a, b, x) {
+      const maxIterations = 300, epsilon = 3e-14, floor = 1e-300;
+      const qab = a + b, qap = a + 1, qam = a - 1;
+      let c = 1, d = 1 - qab * x / qap;
+      if (Math.abs(d) < floor) d = floor;
+      d = 1 / d;
+      let h = d;
+      for (let m = 1; m <= maxIterations; m++) {
+        const m2 = 2 * m;
+        let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+        d = 1 + aa * d; if (Math.abs(d) < floor) d = floor;
+        c = 1 + aa / c; if (Math.abs(c) < floor) c = floor;
+        d = 1 / d; h *= d * c;
+        aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+        d = 1 + aa * d; if (Math.abs(d) < floor) d = floor;
+        c = 1 + aa / c; if (Math.abs(c) < floor) c = floor;
+        d = 1 / d;
+        const delta = d * c;
+        h *= delta;
+        if (Math.abs(delta - 1) < epsilon) break;
+      }
+      return h;
+    }
+
+    function regularizedBeta(x, a, b) {
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      const factor = Math.exp(logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log1p(-x));
+      if (x < (a + 1) / (a + b + 2)) return factor * betaContinuedFraction(a, b, x) / a;
+      return 1 - factor * betaContinuedFraction(b, a, 1 - x) / b;
+    }
+
+    function chiSquareSurvival(statistic, df) {
+      return regularizedGammaQ(df / 2, statistic / 2);
+    }
+    function studentTwoTail(statistic, df) {
+      return regularizedBeta(df / (df + statistic ** 2), df / 2, 0.5);
+    }
+    function normalTwoTail(statistic) {
+      return regularizedGammaQ(0.5, statistic ** 2 / 2);
+    }
+    function fSurvival(statistic, df1, df2) {
+      return regularizedBeta(df2 / (df2 + df1 * statistic), df2 / 2, df1 / 2);
+    }
+    function logCombination(n, k) {
+      return logGamma(n + 1) - logGamma(k + 1) - logGamma(n - k + 1);
+    }
+    function exactBinomialTwoSided(successes, trials) {
+      if (!trials) return 1;
+      const observed = Math.exp(logCombination(trials, successes) - trials * Math.log(2));
+      let probability = 0;
+      for (let k = 0; k <= trials; k++) {
+        const mass = Math.exp(logCombination(trials, k) - trials * Math.log(2));
+        if (mass <= observed + 1e-12) probability += mass;
+      }
+      return Math.min(1, probability);
+    }
+    function holmAdjust(comparisons) {
+      const ordered = comparisons.map((item, index) => ({ ...item, index }))
+        .sort((a, b) => a.p_raw - b.p_raw);
+      let previous = 0;
+      ordered.forEach((item, rank) => {
+        previous = Math.max(previous, Math.min(1, (ordered.length - rank) * item.p_raw));
+        comparisons[item.index].p_adjusted = previous;
+      });
+      return comparisons;
+    }
+    function compareGroups(valueColumn, groupColumn) {
+      requireColumn(valueColumn);
+      requireColumn(groupColumn);
+      const groups = sortValues(new Set(dataset.filter(row => numeric(row[valueColumn]) != null && !isMissing(row[groupColumn])).map(row => String(row[groupColumn]))));
+      const samples = groups.map(group => dataset.filter(row => String(row[groupColumn]) === group).map(row => numeric(row[valueColumn])).filter(value => value != null));
+      return { groups, samples };
+    }
+
+    function analyzeOneSample(body) {
+      requireColumn(body.value);
+      const reference = Number(body.reference);
+      if (!Number.isFinite(reference)) throw new Error('請輸入有效的假設平均值／中位數。');
+      const values = valuesFor(body.value).map(numeric).filter(value => value != null);
+      if (values.length < 2) throw new Error('至少需要兩筆有效數值。');
+      const differences = values.map(value => value - reference);
+      if (body.method === 't') return analyzeMeanDifference(differences, '單一樣本 t 檢定', `平均值 − ${reference}`);
+      return analyzeSignedRanks(differences, `Wilcoxon 符號等級檢定（參考值 ${reference}）`);
+    }
+
+    function analyzePaired(body) {
+      requireColumn(body.before); requireColumn(body.after);
+      if (body.before === body.after) throw new Error('配對前測與後測必須選擇不同欄位。');
+      const pairs = dataset.map(row => [numeric(row[body.before]), numeric(row[body.after])])
+        .filter(pair => pair.every(value => value != null));
+      if (pairs.length < 2) throw new Error('至少需要兩組完整的配對數值。');
+      const differences = pairs.map(([before, after]) => after - before);
+      if (body.method === 't') return analyzeMeanDifference(differences, '配對 t 檢定（後測 − 前測）', `平均差（${body.after} − ${body.before}）`);
+      return analyzeSignedRanks(differences, `Wilcoxon 符號等級配對檢定（${body.after} − ${body.before}）`);
+    }
+
+    function analyzeMeanDifference(differences, test, estimateName) {
+      const n = differences.length, estimate = mean(differences), varianceValue = variance(differences);
+      if (n < 2 || varianceValue == null || varianceValue === 0) throw new Error('差值變異不足，無法估計 t 檢定。');
+      const standardError = Math.sqrt(varianceValue / n), df = n - 1, statistic = estimate / standardError;
+      const critical = jStat.studentt.inv(0.975, df);
+      return {
+        test, statistic_name: 't', statistic, df, p: studentTwoTail(statistic, df), p_label: 'p 值（雙尾）', n,
+        estimate_name: estimateName, estimate, standard_error: standardError,
+        ci95: [estimate - critical * standardError, estimate + critical * standardError]
+      };
+    }
+
+    function analyzeSignedRanks(differences, test) {
+      const nonzero = differences.filter(value => value !== 0);
+      if (nonzero.length < 2) throw new Error('Wilcoxon 檢定至少需要兩筆非零差值。');
+      const { ranks, ties } = tiedRanks(nonzero.map(Math.abs));
+      const positiveRankSum = ranks.reduce((sum, rank, index) => sum + (nonzero[index] > 0 ? rank : 0), 0);
+      const n = nonzero.length;
+      const varianceRank = n * (n + 1) * (2 * n + 1) / 24 - ties.reduce((sum, count) => sum + count ** 3 - count, 0) / 48;
+      if (varianceRank <= 0) throw new Error('秩變異不足，無法計算 Wilcoxon 檢定。');
+      const z = Math.max(0, Math.abs(positiveRankSum - n * (n + 1) / 4) - 0.5) / Math.sqrt(varianceRank);
+      return {
+        test: `${test}（雙尾、漸近法）`, statistic_name: 'W+', statistic: positiveRankSum,
+        df: null, z, p: normalTwoTail(z), p_label: 'p 值（雙尾）', n, zero_differences: differences.length - n,
+        method: '常態近似、同值校正與連續性校正'
+      };
+    }
+
+    function analyzeDiagnostics(body) {
+      if (body.method === 'jarque-bera') {
+        requireColumn(body.value);
+        const values = valuesFor(body.value).map(numeric).filter(value => value != null);
+        if (values.length < 8) throw new Error('Jarque–Bera 漸近檢定至少需要 8 筆有效數值；小樣本請謹慎解讀。');
+        const center = mean(values);
+        const m2 = mean(values.map(value => (value - center) ** 2));
+        if (!m2) throw new Error('數值沒有變異，無法進行常態性檢定。');
+        const skew = mean(values.map(value => ((value - center) / Math.sqrt(m2)) ** 3));
+        const excessKurtosis = mean(values.map(value => ((value - center) / Math.sqrt(m2)) ** 4)) - 3;
+        const statistic = values.length / 6 * (skew ** 2 + excessKurtosis ** 2 / 4);
+        return {
+          test: 'Jarque–Bera 常態性檢定（漸近 χ²）', statistic_name: 'χ²', statistic,
+          df: 2, p: chiSquareSurvival(statistic, 2), p_label: 'p 值（右尾）', n: values.length, skewness: skew,
+          excess_kurtosis: excessKurtosis, method: '偏態與超額峰度；漸近 χ²(2)'
+        };
+      }
+      const { groups, samples } = compareGroups(body.value, body.group);
+      if (groups.length < 2 || samples.some(sample => sample.length < 2)) {
+        throw new Error('Brown–Forsythe 檢定至少需要兩組，且每組至少兩筆有效數值。');
+      }
+      const deviations = samples.map(sample => sample.map(value => Math.abs(value - quantile(sample, 0.5))));
+      const all = deviations.flat(), grandMean = mean(all);
+      const between = deviations.reduce((sum, sample) => sum + sample.length * (mean(sample) - grandMean) ** 2, 0);
+      const within = deviations.reduce((sum, sample) => sum + sample.reduce((part, value) => part + (value - mean(sample)) ** 2, 0), 0);
+      const df1 = groups.length - 1, df2 = all.length - groups.length;
+      if (within === 0 || df2 <= 0) throw new Error('組內絕對偏差變異不足，無法估計 Brown–Forsythe 檢定。');
+      const statistic = (between / df1) / (within / df2);
+      return {
+        test: 'Brown–Forsythe 變異數齊一性檢定', statistic_name: 'F',
+        statistic, df: [df1, df2], p: fSurvival(statistic, df1, df2), p_label: 'p 值（右尾）',
+        n: all.length, groups: groups.length, method: '以組內中位數為中心的 Levene 檢定'
+      };
+    }
+
+    function analyzePosthoc(body) {
+      const { groups, samples } = compareGroups(body.value, body.group);
+      if (groups.length < 3) throw new Error('事後兩兩比較至少需要三個有效組別。');
+      if (samples.some(sample => sample.length < 2)) throw new Error('每組至少需要兩筆有效觀測值。');
+      const comparisons = [];
+      if (body.method === 'anova') {
+        const totalN = samples.reduce((sum, sample) => sum + sample.length, 0);
+        const df = totalN - groups.length;
+        const within = samples.reduce((sum, sample) => {
+          const average = mean(sample);
+          return sum + sample.reduce((part, value) => part + (value - average) ** 2, 0);
+        }, 0);
+        if (df <= 0 || within <= 0) throw new Error('組內變異不足，無法進行 ANOVA 事後比較。');
+        const mse = within / df;
+        for (let i = 0; i < groups.length; i++) for (let j = i + 1; j < groups.length; j++) {
+          const estimate = mean(samples[i]) - mean(samples[j]);
+          const standardError = Math.sqrt(mse * (1 / samples[i].length + 1 / samples[j].length));
+          const statistic = estimate / standardError;
+          comparisons.push({
+            group1: groups[i], group2: groups[j], estimate, statistic,
+            p_raw: studentTwoTail(statistic, df), df
+          });
+        }
+        holmAdjust(comparisons);
+        return { test: 'ANOVA 事後兩兩 pooled-variance t 檢定', method: 'Holm 多重比較校正', comparisons };
+      }
+      const combined = samples.flat(), { ranks, ties } = tiedRanks(combined), totalN = combined.length;
+      const tieCorrectedVariance = totalN * (totalN + 1) / 12 - ties.reduce((sum, count) => sum + count ** 3 - count, 0) / (12 * (totalN - 1));
+      if (tieCorrectedVariance <= 0) throw new Error('秩變異不足，無法進行 Dunn 事後比較。');
+      const means = [];
+      let offset = 0;
+      samples.forEach(sample => {
+        means.push(ranks.slice(offset, offset + sample.length).reduce((sum, rank) => sum + rank, 0) / sample.length);
+        offset += sample.length;
+      });
+      for (let i = 0; i < groups.length; i++) for (let j = i + 1; j < groups.length; j++) {
+        const z = (means[i] - means[j]) / Math.sqrt(tieCorrectedVariance * (1 / samples[i].length + 1 / samples[j].length));
+        comparisons.push({
+          group1: groups[i], group2: groups[j], estimate: means[i] - means[j],
+          statistic: z, p_raw: normalTwoTail(z), df: null
+        });
+      }
+      holmAdjust(comparisons);
+      return { test: 'Dunn 秩次事後兩兩比較', method: '全體秩次與同值校正；Holm 多重比較校正', comparisons };
+    }
+
+    function categoricalTable(rowName, columnName) {
+      requireColumn(rowName); requireColumn(columnName);
+      const rows = sortValues(new Set(dataset.filter(row => !isMissing(row[rowName]) && !isMissing(row[columnName])).map(row => String(row[rowName]))));
+      const cols = sortValues(new Set(dataset.filter(row => !isMissing(row[rowName]) && !isMissing(row[columnName])).map(row => String(row[columnName]))));
+      const values = rows.map(() => cols.map(() => 0));
+      dataset.forEach(row => {
+        if (isMissing(row[rowName]) || isMissing(row[columnName])) return;
+        values[rows.indexOf(String(row[rowName]))][cols.indexOf(String(row[columnName]))]++;
+      });
+      return { rows, cols, values };
+    }
+
+    function analyzeFisher(body) {
+      const { rows, cols, values } = categoricalTable(body.row, body.column);
+      if (rows.length !== 2 || cols.length !== 2) throw new Error('Fisher 精確檢定僅適用 2 × 2 列聯表。');
+      const [[a, b], [c, d]] = values;
+      const row1 = a + b, row2 = c + d, col1 = a + c, n = row1 + row2;
+      const observedLogP = logCombination(col1, a) + logCombination(n - col1, row1 - a) - logCombination(n, row1);
+      const minA = Math.max(0, row1 - (n - col1)), maxA = Math.min(row1, col1);
+      let p = 0;
+      for (let value = minA; value <= maxA; value++) {
+        const logP = logCombination(col1, value) + logCombination(n - col1, row1 - value) - logCombination(n, row1);
+        if (logP <= observedLogP + 1e-12) p += Math.exp(logP);
+      }
+      const oddsRatio = b * c === 0 ? (a * d === 0 ? null : Infinity) : a * d / (b * c);
+      return {
+        test: 'Fisher 精確檢定（雙尾）', p: Math.min(1, p), p_label: 'p 值（雙尾）', n, odds_ratio: oddsRatio,
+        table: { rows, columns: cols, values }, method: '固定邊際機率法：加總機率不大於觀察表格的所有 2 × 2 表'
+      };
+    }
+
+    function analyzeMcNemar(body) {
+      requireColumn(body.before); requireColumn(body.after);
+      if (body.before === body.after) throw new Error('配對前測與後測必須選擇不同欄位。');
+      const levels = sortValues(new Set(dataset.flatMap(row => [row[body.before], row[body.after]])
+        .filter(value => !isMissing(value)).map(String)));
+      if (levels.length !== 2) throw new Error('McNemar 檢定要求兩個欄位合計只有兩種有效類別。');
+      const [[a, b], [c, d]] = levels.map(before => levels.map(after =>
+        dataset.filter(row => !isMissing(row[body.before]) && !isMissing(row[body.after])
+          && String(row[body.before]) === before && String(row[body.after]) === after).length
+      ));
+      const discordant = b + c;
+      if (!discordant) throw new Error('沒有不一致配對，無法估計 McNemar 檢定。');
+      const statistic = (Math.max(0, Math.abs(b - c) - 1) ** 2) / discordant;
+      return {
+        test: 'McNemar 檢定（連續性校正）', statistic_name: 'χ²', statistic,
+        df: 1, p: chiSquareSurvival(statistic, 1), p_label: 'p 值（右尾）',
+        exact_p: exactBinomialTwoSided(Math.min(b, c), discordant),
+        n: a + b + c + d, discordant, table: { rows: levels, columns: levels, values: [[a, b], [c, d]] },
+        method: 'χ² 採連續性校正；另提供不一致配對數的精確雙尾二項 p 值'
+      };
+    }
+
+    function survivalData(body) {
+      requireColumn(body.time); requireColumn(body.event);
+      if (!String(body.event_value ?? '').trim()) throw new Error('請指定事件欄位中代表事件發生的值。');
+      let data = dataset.map(row => ({
+        duration: numeric(row[body.time]),
+        event: isMissing(row[body.event]) ? null : Number(String(row[body.event]).trim() === String(body.event_value).trim()),
+        group: body.group ? row[body.group] : 'Overall survival'
+      })).filter(row => row.duration != null && Number.isFinite(row.event) && row.duration >= 0 && !isMissing(row.group));
+      if (data.length < 2) throw new Error('生存分析至少需要兩筆有效觀測值。');
+      if (!data.some(row => row.event === 1)) throw new Error('資料中沒有指定事件值的發生個案。');
+      return data;
+    }
+
+    function kaplanMeier(data, label) {
+      const times = [...new Set(data.map(row => row.duration))].sort((a, b) => a - b);
+      let atRisk = data.length, survival = 1, greenwood = 0, median = null;
+      const x = [0], y = [1], lower = [1], upper = [1], censorX = [], censorY = [];
+      for (const time of times) {
+        const atTime = data.filter(row => row.duration === time);
+        const events = atTime.filter(row => row.event === 1).length;
+        const censored = atTime.length - events;
+        if (events) {
+          survival *= 1 - events / atRisk;
+          if (atRisk > events) greenwood += events / (atRisk * (atRisk - events));
+          else greenwood = Infinity;
+          if (median == null && survival <= 0.5) median = time;
+          x.push(time); y.push(survival);
+          if (survival > 0 && survival < 1 && Number.isFinite(greenwood)) {
+            const logLog = Math.log(-Math.log(survival));
+            const se = Math.sqrt(greenwood) / Math.abs(Math.log(survival));
+            const lo = Math.exp(-Math.exp(logLog + 1.959963984540054 * se));
+            const hi = Math.exp(-Math.exp(logLog - 1.959963984540054 * se));
+            lower.push(lo); upper.push(hi);
+          } else { lower.push(survival === 1 ? 1 : 0); upper.push(survival); }
+        }
+        for (const row of atTime.filter(item => item.event === 0)) {
+          censorX.push(time); censorY.push(survival);
+        }
+        atRisk -= atTime.length;
+      }
+      return {
+        group: label, n: data.length, events: data.filter(row => row.event === 1).length,
+        median_survival: median, survival_at_timepoint: timepoint => {
+          let estimate = 1;
+          for (const time of times.filter(value => value <= timepoint)) {
+            const risk = data.filter(row => row.duration >= time).length;
+            const events = data.filter(row => row.duration === time && row.event === 1).length;
+            if (risk) estimate *= 1 - events / risk;
+          }
+          return estimate;
+        },
+        trace: { x, y, lower, upper, censorX, censorY }
+      };
+    }
+
+    function invertMatrix(matrix) {
+      const n = matrix.length;
+      const work = matrix.map((row, i) => [...row, ...Array.from({ length: n }, (_, j) => Number(i === j))]);
+      for (let col = 0; col < n; col++) {
+        let pivot = col;
+        for (let row = col + 1; row < n; row++) if (Math.abs(work[row][col]) > Math.abs(work[pivot][col])) pivot = row;
+        if (Math.abs(work[pivot][col]) < 1e-12) throw new Error('設計矩陣不可逆，請移除高度共線或無變異的共變數。');
+        [work[col], work[pivot]] = [work[pivot], work[col]];
+        const scale = work[col][col];
+        work[col] = work[col].map(value => value / scale);
+        for (let row = 0; row < n; row++) if (row !== col) {
+          const factor = work[row][col];
+          work[row] = work[row].map((value, index) => value - factor * work[col][index]);
+        }
+      }
+      return work.map(row => row.slice(n));
+    }
+
+    function solveLinear(matrix, vector) {
+      const inverse = invertMatrix(matrix);
+      return inverse.map(row => row.reduce((sum, value, index) => sum + value * vector[index], 0));
+    }
+
+    function analyzeCox(body) {
+      if (!Array.isArray(body.covariates) || !body.covariates.length) throw new Error('Cox 迴歸至少需要選擇一個共變數。');
+      if (body.covariates.includes(body.time) || body.covariates.includes(body.event)) throw new Error('存活時間與事件狀態不可當作自身共變數。');
+      const survival = survivalData(body);
+      const design = [];
+      const names = [];
+      for (const name of body.covariates) {
+        requireColumn(name);
+        const values = dataset.map(row => row[name]);
+        const valid = values.filter(value => !isMissing(value));
+        const numericCount = valid.filter(value => numeric(value) != null).length;
+        if (valid.length && numericCount >= valid.length * 0.8) {
+          names.push(name);
+          design.push(rowIndex => numeric(dataset[rowIndex][name]));
+        } else {
+          const levels = sortValues(new Set(valid.map(String)));
+          for (const level of levels.slice(1)) {
+            names.push(`${name} = ${level}（參考組：${levels[0]}）`);
+            design.push(rowIndex => String(dataset[rowIndex][name]) === level ? 1 : 0);
+          }
+        }
+      }
+      const observations = [];
+      for (let rowIndex = 0; rowIndex < dataset.length; rowIndex++) {
+        const source = dataset[rowIndex];
+        const duration = numeric(source[body.time]);
+        const eventValue = isMissing(source[body.event]) ? null : Number(String(source[body.event]).trim() === String(body.event_value).trim());
+        const x = design.map(encode => encode(rowIndex));
+        if (duration != null && duration >= 0 && Number.isFinite(eventValue) && x.length && x.every(Number.isFinite)) observations.push({ duration, event: eventValue, x });
+      }
+      const p = names.length, events = observations.filter(row => row.event === 1).length;
+      if (observations.length < Math.max(5, p + 2)) throw new Error('完整觀測值不足以估計所選 Cox 模型；請減少共變數或處理缺失值。');
+      if (events < 2) throw new Error('Cox 迴歸至少需要兩個事件。');
+      if (!p) throw new Error('選取的共變數沒有可估計的變化。');
+      if (names.some((_, j) => new Set(observations.map(row => row.x[j])).size < 2)) throw new Error('有共變數在完整觀測值中為常數，請移除後再分析。');
+
+      const eventTimes = [...new Set(observations.filter(row => row.event).map(row => row.duration))].sort((a, b) => a - b);
+      function likelihood(beta, needDerivatives) {
+        let ll = 0;
+        const gradient = Array(p).fill(0);
+        const information = Array.from({ length: p }, () => Array(p).fill(0));
+        const scores = [];
+        for (const time of eventTimes) {
+          const tiedEvents = observations.filter(row => row.duration === time && row.event === 1);
+          const risk = observations.filter(row => row.duration >= time);
+          const eta = risk.map(row => beta.reduce((sum, value, j) => sum + value * row.x[j], 0));
+          const maxEta = Math.max(...eta);
+          const weights = eta.map(value => Math.exp(value - maxEta));
+          const riskSum = weights.reduce((sum, value) => sum + value, 0);
+          const eventWeight = risk.reduce((sum, row, index) => sum + (row.duration === time && row.event === 1 ? weights[index] : 0), 0);
+          const eventSum = Array(p).fill(0);
+          for (const row of tiedEvents) {
+            ll += beta.reduce((sum, value, j) => sum + value * row.x[j], 0);
+            row.x.forEach((value, j) => { eventSum[j] += value; });
+          }
+          gradient.forEach((_, j) => { gradient[j] += eventSum[j]; });
+          for (let tie = 0; tie < tiedEvents.length; tie++) {
+            const fraction = tie / tiedEvents.length;
+            const denominator = riskSum - fraction * eventWeight;
+            const sums = Array(p).fill(0), products = Array.from({ length: p }, () => Array(p).fill(0));
+            risk.forEach((row, index) => {
+              const weight = weights[index] * (row.duration === time && row.event === 1 ? 1 - fraction : 1);
+              row.x.forEach((value, j) => { sums[j] += weight * value; });
+              row.x.forEach((value, j) => row.x.forEach((other, k) => { products[j][k] += weight * value * other; }));
+            });
+            ll -= maxEta + Math.log(denominator);
+            for (let j = 0; j < p; j++) {
+              const average = sums[j] / denominator;
+              gradient[j] -= average;
+              for (let k = 0; k < p; k++) information[j][k] += products[j][k] / denominator - average * sums[k] / denominator;
+            }
+          }
+          const expected = Array(p).fill(0);
+          for (let index = 0; index < risk.length; index++) risk[index].x.forEach((value, j) => { expected[j] += weights[index] * value / riskSum; });
+          for (let j = 0; j < p; j++) scores.push({ time, residual: eventSum[j] - tiedEvents.length * expected[j], variable: j });
+        }
+        return { ll, gradient, information, scores };
+      }
+      let beta = Array(p).fill(0), fitted;
+      for (let iteration = 0; iteration < 80; iteration++) {
+        fitted = likelihood(beta, true);
+        const step = solveLinear(fitted.information, fitted.gradient);
+        const scale = Math.min(1, 5 / Math.max(5, ...step.map(Math.abs)));
+        beta = beta.map((value, index) => value + step[index] * scale);
+        if (Math.max(...step.map(Math.abs)) * scale < 1e-8) break;
+        if (iteration === 79) throw new Error('Cox 模型未能收斂；請檢查共線性或資料分離問題。');
+      }
+      fitted = likelihood(beta, true);
+      const covariance = invertMatrix(fitted.information);
+      const nullLikelihood = likelihood(Array(p).fill(0), false).ll;
+      const lr = Math.max(0, 2 * (fitted.ll - nullLikelihood));
+      const coefficients = names.map((variable, index) => {
+        const se = Math.sqrt(covariance[index][index]), z = beta[index] / se;
+        return {
+          variable, coef: beta[index], se, z,
+          p: normalTwoTail(z),
+          hr: Math.exp(beta[index]), ci95_low: Math.exp(beta[index] - 1.959963984540054 * se),
+          ci95_high: Math.exp(beta[index] + 1.959963984540054 * se)
+        };
+      });
+      const phRows = names.map((variable, index) => {
+        const residuals = [];
+        for (const time of eventTimes) {
+          const eventsAtTime = observations.filter(row => row.duration === time && row.event === 1);
+          const risk = observations.filter(row => row.duration >= time);
+          const weights = risk.map(row => Math.exp(beta.reduce((sum, value, j) => sum + value * row.x[j], 0)));
+          const sumWeight = weights.reduce((sum, value) => sum + value, 0);
+          const observed = eventsAtTime.reduce((sum, row) => sum + row.x[index], 0);
+          const expected = risk.reduce((sum, row, i) => sum + weights[i] * row.x[index] / sumWeight, 0) * eventsAtTime.length;
+          residuals.push({ time, value: observed - expected });
+        }
+        if (residuals.length < 3) return { variable, test_statistic: 0, p: 1 };
+        const timeRanks = tiedRanks(residuals.map(row => row.time)).ranks;
+        const r = pearsonCoefficient(timeRanks, residuals.map(row => row.value));
+        const statistic = Math.max(0, residuals.length * r * r);
+        return { variable, test_statistic: statistic, p: chiSquareSurvival(statistic, 1) };
+      });
+      const concordancePairs = [];
+      for (let i = 0; i < observations.length; i++) for (let j = i + 1; j < observations.length; j++) {
+        const a = observations[i], b = observations[j];
+        if (a.duration !== b.duration && ((a.duration < b.duration && a.event) || (b.duration < a.duration && b.event))) {
+          const early = a.duration < b.duration ? a : b, late = early === a ? b : a;
+          concordancePairs.push(beta.reduce((sum, value, k) => sum + value * (early.x[k] - late.x[k]), 0));
+        }
+      }
+      const concordance = concordancePairs.length ? concordancePairs.reduce((sum, value) => sum + (value > 0 ? 1 : value === 0 ? 0.5 : 0), 0) / concordancePairs.length : null;
+      return {
+        test: 'Cox 比例風險迴歸（Efron 同值處理）', n: observations.length, events,
+        censored: observations.length - events, dropped_rows: dataset.length - observations.length,
+        coefficients, concordance, log_likelihood: fitted.ll,
+        likelihood_ratio: { statistic: lr, df: p, p: chiSquareSurvival(lr, p) },
+        proportional_hazards_test: { method: 'Schoenfeld 殘差與事件時間等級的趨勢近似檢查', rows: phRows }
+      };
+    }
+
+    function pearsonCoefficient(x, y) {
+      const mx = mean(x), my = mean(y);
+      const numerator = x.reduce((sum, value, i) => sum + (value - mx) * (y[i] - my), 0);
+      const denominator = Math.sqrt(x.reduce((sum, value) => sum + (value - mx) ** 2, 0) * y.reduce((sum, value) => sum + (value - my) ** 2, 0));
+      return numerator / denominator;
+    }
+
+    function analyzeLocally(path, body) {
+      if (typeof jStat === 'undefined') throw new Error('無法載入統計函式庫；請確認網路可連線後重新整理頁面。');
+      if (path.endsWith('/one-sample')) return analyzeOneSample(body);
+      if (path.endsWith('/paired')) return analyzePaired(body);
+      if (path.endsWith('/diagnostics')) return analyzeDiagnostics(body);
+      if (path.endsWith('/posthoc')) return analyzePosthoc(body);
+      if (path.endsWith('/fisher')) return analyzeFisher(body);
+      if (path.endsWith('/mcnemar')) return analyzeMcNemar(body);
+      if (path.endsWith('/descriptive')) {
+        requireColumn(body.value);
+        const raw = valuesFor(body.value).map(numeric);
+        const overall = summarize(raw);
+        const grouped = body.group ? sortValues(new Set(dataset.filter(row => numeric(row[body.value]) != null && !isMissing(row[body.group])).map(row => String(row[body.group])))).map(group => ({
+          group, ...summarize(dataset.filter(row => String(row[body.group]) === group).map(row => numeric(row[body.value])).filter(value => value != null))
+        })) : [];
+        return { column: body.value, overall, grouped };
+      }
+      if (path.endsWith('/continuous')) {
+        const { groups, samples } = compareGroups(body.value, body.group);
+        if (groups.length < 2) throw new Error('分組欄位至少需要兩個有效類別。');
+        if (['welch', 'mann_whitney'].includes(body.method) && groups.length !== 2) throw new Error('Welch t 檢定與 Mann–Whitney U 檢定僅適用兩組資料。');
+        if (['welch', 'anova'].includes(body.method) && samples.some(sample => sample.length < 2)) throw new Error('每組至少需要兩筆有效觀測值。');
+        let result;
+        if (body.method === 'welch') {
+          const [a, b] = samples, va = variance(a), vb = variance(b);
+          const se = Math.sqrt(va / a.length + vb / b.length);
+          if (!se) throw new Error('兩組資料沒有可估計的變異，無法計算 t 檢定。');
+          const df = (va / a.length + vb / b.length) ** 2 / ((va / a.length) ** 2 / (a.length - 1) + (vb / b.length) ** 2 / (b.length - 1));
+          const estimate = mean(a) - mean(b), statistic = estimate / se;
+          const p = studentTwoTail(statistic, df);
+          const critical = jStat.studentt.inv(0.975, df);
+          result = { test: 'Welch 兩獨立樣本 t 檢定（雙尾、不假設等變異）', statistic_name: 't', statistic, df, p, estimate_name: `平均差（${groups[0]} − ${groups[1]}）`, estimate, standard_error: se, ci95: [estimate - critical * se, estimate + critical * se] };
+        } else if (body.method === 'anova') {
+          const all = samples.flat(), grand = mean(all), total = all.reduce((sum, value) => sum + (value - grand) ** 2, 0);
+          if (!total) throw new Error('所有組別的數值都相同，無法計算 ANOVA。');
+          const between = samples.reduce((sum, sample) => sum + sample.length * (mean(sample) - grand) ** 2, 0);
+          const within = total - between, df1 = groups.length - 1, df2 = all.length - groups.length;
+          const statistic = (between / df1) / (within / df2);
+          result = { test: '單因子變異數分析（One-way ANOVA）', statistic_name: 'F', statistic, df: [df1, df2], p: fSurvival(statistic, df1, df2), eta_squared: between / total };
+        } else if (body.method === 'mann_whitney') {
+          const a = samples[0], b = samples[1], combined = [...a, ...b], { ranks, ties } = tiedRanks(combined);
+          const u = ranks.slice(0, a.length).reduce((sum, rank) => sum + rank, 0) - a.length * (a.length + 1) / 2;
+          const n = a.length + b.length, tieSum = ties.reduce((sum, count) => sum + count ** 3 - count, 0);
+          const sd = Math.sqrt(a.length * b.length / 12 * (n + 1 - tieSum / (n * (n - 1))));
+          if (!sd) throw new Error('兩組資料沒有可估計的秩變異，無法計算 Mann–Whitney U 檢定。');
+          const z = (Math.abs(u - a.length * b.length / 2) - 0.5) / sd;
+          result = { test: 'Mann–Whitney U 檢定（雙尾、漸近法）', statistic_name: 'U', statistic: u, df: null, p: normalTwoTail(z), method: '常態近似與同值校正' };
+        } else if (body.method === 'kruskal') {
+          const combined = samples.flat(), ranks = tiedRanks(combined), n = combined.length;
+          let offset = 0, h = 0;
+          samples.forEach(sample => {
+            const sumRanks = ranks.ranks.slice(offset, offset + sample.length).reduce((sum, value) => sum + value, 0);
+            h += sumRanks ** 2 / sample.length; offset += sample.length;
+          });
+          h = 12 * h / (n * (n + 1)) - 3 * (n + 1);
+          const correction = 1 - ranks.ties.reduce((sum, count) => sum + count ** 3 - count, 0) / (n ** 3 - n);
+          if (!correction) throw new Error('所有觀測值相同，無法計算 Kruskal–Wallis 檢定。');
+          h /= correction;
+          result = { test: 'Kruskal–Wallis H 檢定（同值校正）', statistic_name: 'H', statistic: h, df: groups.length - 1, p: chiSquareSurvival(h, groups.length - 1), method: '漸近卡方近似與同值校正' };
+        } else throw new Error('不支援的檢定方法。');
+        result.groups = groups.map((name, index) => ({ name, n: samples[index].length, mean: mean(samples[index]), sd: variance(samples[index]) == null ? null : Math.sqrt(variance(samples[index])), median: quantile(samples[index], 0.5) }));
+        result.n = samples.reduce((sum, sample) => sum + sample.length, 0);
+        return result;
+      }
+      if (path.endsWith('/categorical')) {
+        requireColumn(body.row); requireColumn(body.column);
+        const rows = sortValues(new Set(dataset.filter(row => !isMissing(row[body.row]) && !isMissing(row[body.column])).map(row => String(row[body.row]))));
+        const cols = sortValues(new Set(dataset.filter(row => !isMissing(row[body.row]) && !isMissing(row[body.column])).map(row => String(row[body.column]))));
+        if (rows.length < 2 || cols.length < 2) throw new Error('卡方檢定需要兩個欄位都至少有兩個有效類別。');
+        const table = rows.map(() => cols.map(() => 0));
+        dataset.forEach(row => {
+          if (isMissing(row[body.row]) || isMissing(row[body.column])) return;
+          table[rows.indexOf(String(row[body.row]))][cols.indexOf(String(row[body.column]))]++;
+        });
+        const rowSums = table.map(row => row.reduce((sum, value) => sum + value, 0));
+        const colSums = cols.map((_, j) => table.reduce((sum, row) => sum + row[j], 0));
+        const n = rowSums.reduce((sum, value) => sum + value, 0), expected = table.map((row, i) => row.map((_, j) => rowSums[i] * colSums[j] / n));
+        const correction = Boolean(body.correction) && rows.length === 2 && cols.length === 2;
+        let statistic = 0;
+        table.forEach((row, i) => row.forEach((observed, j) => { statistic += (Math.abs(observed - expected[i][j]) - (correction ? 0.5 : 0)) ** 2 / expected[i][j]; }));
+        return { test: 'Pearson 卡方獨立性檢定', statistic_name: 'χ²', statistic, df: (rows.length - 1) * (cols.length - 1), p: chiSquareSurvival(statistic, (rows.length - 1) * (cols.length - 1)), n, correction: correction ? 'Yates 連續性校正' : '未使用連續性校正', min_expected: Math.min(...expected.flat()), expected_below_5: expected.flat().filter(value => value < 5).length, row_variable: body.row, column_variable: body.column, table: { rows, columns: cols, values: table }, expected };
+      }
+      if (path.endsWith('/correlation')) {
+        const pairs = dataset.map(row => [numeric(row[body.x]), numeric(row[body.y])]).filter(pair => pair.every(value => value != null));
+        if (pairs.length < 3) throw new Error('相關分析至少需要三組有效的成對觀測值。');
+        let x = pairs.map(pair => pair[0]), y = pairs.map(pair => pair[1]);
+        if (new Set(x).size < 2 || new Set(y).size < 2) throw new Error('常數欄位沒有可估計的相關係數。');
+        const method = body.method || 'pearson';
+        if (method === 'spearman') { x = tiedRanks(x).ranks; y = tiedRanks(y).ranks; }
+        const coefficient = pearsonCoefficient(x, y), df = pairs.length - 2;
+        const t = coefficient * Math.sqrt(df / Math.max(1 - coefficient ** 2, Number.EPSILON));
+        const p = studentTwoTail(t, df);
+        let ci95 = null;
+        if (method === 'pearson') {
+          const z = Math.atanh(Math.max(-0.999999999, Math.min(0.999999999, coefficient)));
+          const margin = 1.959963984540054 / Math.sqrt(pairs.length - 3);
+          ci95 = [Math.tanh(z - margin), Math.tanh(z + margin)];
+        }
+        return { test: method === 'pearson' ? 'Pearson 積差相關（雙尾）' : 'Spearman 等級相關（雙尾）', method, statistic_name: method === 'pearson' ? 'r' : 'ρ', statistic: coefficient, t, df, p, ci95, n: pairs.length, missing: dataset.length - pairs.length, x: body.x, y: body.y };
+      }
+      if (path.endsWith('/logrank') || path.endsWith('/survival')) {
+        const data = survivalData(body), grouped = body.group ? sortValues(new Set(data.map(row => String(row.group)))) : ['Overall survival'];
+        const curves = grouped.map(group => {
+          const subset = data.filter(row => String(row.group) === group);
+          const curve = kaplanMeier(subset, group);
+          return { ...curve, survival_at_timepoint: curve.survival_at_timepoint(Number(body.timepoint ?? 12)) };
+        });
+        let logrank = null;
+        if (body.group && grouped.length >= 2) {
+          const eventTimes = [...new Set(data.filter(row => row.event === 1).map(row => row.duration))].sort((a, b) => a - b);
+          const score = Array(grouped.length).fill(0), covariance = Array.from({ length: grouped.length }, () => Array(grouped.length).fill(0));
+          eventTimes.forEach(time => {
+            const risk = grouped.map(group => data.filter(row => String(row.group) === group && row.duration >= time).length);
+            const observed = grouped.map(group => data.filter(row => String(row.group) === group && row.duration === time && row.event === 1).length);
+            const totalRisk = risk.reduce((sum, value) => sum + value, 0), totalEvents = observed.reduce((sum, value) => sum + value, 0);
+            if (totalRisk <= 1 || !totalEvents) return;
+            const expected = risk.map(value => totalEvents * value / totalRisk);
+            score.forEach((_, i) => { score[i] += observed[i] - expected[i]; });
+            const factor = totalEvents * (totalRisk - totalEvents) / (totalRisk - 1);
+            for (let i = 0; i < grouped.length; i++) for (let j = 0; j < grouped.length; j++) {
+              covariance[i][j] += factor * (i === j ? risk[i] / totalRisk * (1 - risk[i] / totalRisk) : -risk[i] * risk[j] / totalRisk ** 2);
+            }
+          });
+          const reduced = covariance.slice(0, -1).map(row => row.slice(0, -1));
+          const reducedScore = score.slice(0, -1);
+          const statistic = Math.max(0, reducedScore.reduce((sum, value, i) => sum + value * solveLinear(reduced, reducedScore)[i], 0));
+          logrank = { test: grouped.length === 2 ? '兩組 log-rank 檢定' : '多組 log-rank 檢定', statistic_name: 'χ²', statistic, df: grouped.length - 1, p: chiSquareSurvival(statistic, grouped.length - 1), groups: grouped.length, n: data.length, events: data.filter(row => row.event === 1).length };
+        }
+        if (path.endsWith('/logrank')) {
+          if (!body.group) throw new Error('請選擇 Log-rank 檢定的分組欄位。');
+          if (!logrank) throw new Error('Log-rank 檢定至少需要兩個有效分組。');
+          return { ...logrank, group_variable: body.group };
+        }
+        const timepoint = Number(body.timepoint ?? 12);
+        if (!Number.isFinite(timepoint) || timepoint < 0) throw new Error('存活率估計時間點必須大於或等於 0。');
+        return { test: 'Kaplan–Meier 存活分析', event_value: String(body.event_value), timepoint, n: data.length, events: data.filter(row => row.event === 1).length, censored: data.filter(row => row.event === 0).length, curves, logrank: body.include_logrank === false ? null : logrank };
+      }
+      if (path.endsWith('/cox')) return analyzeCox(body);
+      throw new Error('不支援的統計分析。');
     }
 
     function setMessage(message, isError = false) {
@@ -832,7 +1212,10 @@
         const entries = id === 'surv-time' || id === 'cox-time' ? numeric : numeric;
         replaceOptions($(id), entries, '請選擇數值欄位', previous);
       }
-      for (const id of ['desc-group', 'compare-group', 'chi-row', 'chi-column', 'surv-event', 'surv-group', 'cox-event', 'plot-hue']) {
+      for (const id of ['onesample-value', 'paired-before', 'paired-after', 'normality-value']) {
+        replaceOptions($(id), numeric, '請選擇數值欄位', $(id).value);
+      }
+      for (const id of ['desc-group', 'compare-group', 'chi-row', 'chi-column', 'surv-event', 'surv-group', 'cox-event', 'plot-hue', 'variance-group', 'mcnemar-before', 'mcnemar-after']) {
         const optional = id === 'desc-group' || id === 'surv-group' || id === 'plot-hue';
         replaceOptions($(id), all, optional ? '不分組' : '請選擇欄位', $(id).value, !optional);
       }
@@ -847,6 +1230,12 @@
         $('corr-y').value = numeric.find(column => column.value !== $('corr-x').value)?.value || '';
       }
       if (!$('compare-group').value) $('compare-group').value = categorical[0]?.value || all[0]?.value || '';
+      if ($('paired-before').value === $('paired-after').value) {
+        $('paired-after').value = numeric.find(column => column.value !== $('paired-before').value)?.value || '';
+      }
+      if ($('mcnemar-before').value === $('mcnemar-after').value) {
+        $('mcnemar-after').value = all.find(column => column.value !== $('mcnemar-before').value)?.value || '';
+      }
       populateEventValueSelectors();
       renderCovariates();
       updatePlotControls();
@@ -858,8 +1247,9 @@
         const values = column?.values || [];
         const previous = $(targetId).value;
         replaceOptions($(targetId), values.map(value => ({ value, label: value })), '選擇事件發生值', previous);
-        if (!$(targetId).value && values.includes('1')) $(targetId).value = '1';
-        else if (!$(targetId).value && values.includes('1:DECEASED')) $(targetId).value = '1:DECEASED';
+        if (previous && values.includes(previous)) $(targetId).value = previous;
+        else if (values.includes('1')) $(targetId).value = '1';
+        else if (values.includes('1:DECEASED')) $(targetId).value = '1:DECEASED';
       }
     }
 
@@ -875,41 +1265,127 @@
         input.value = column.name;
         input.checked = previous.has(column.name);
         input.className = 'rounded border-slate-300 text-indigo-600';
+        input.addEventListener('change', updateCoxCovariateSummary);
         const span = document.createElement('span');
         span.textContent = `${column.name}${column.kind === 'numeric' ? ' · 數值' : ' · 類別'}`;
         label.append(input, span);
         container.append(label);
       });
+      updateCoxCovariateSummary();
     }
 
-    function renderColumnOverview() {
-      const container = $('column-overview');
-      container.replaceChildren();
-      const table = document.createElement('table');
-      table.className = 'min-w-full divide-y divide-slate-200 text-left text-xs';
-      const header = document.createElement('tr');
-      ['欄位', '型態', '缺失值', '類別數'].forEach(text => {
-        const th = document.createElement('th');
-        th.className = 'px-3 py-2 font-semibold text-slate-500';
-        th.textContent = text;
-        header.append(th);
-      });
-      const thead = document.createElement('thead');
-      thead.append(header);
-      const tbody = document.createElement('tbody');
-      columns.forEach(column => {
+    function updateCoxCovariateSummary() {
+      const count = $('cox-covariates').querySelectorAll('input:checked').length;
+      $('cox-covariates-summary').textContent = count ? `已選 ${count} 項` : '尚未選擇';
+    }
+
+    function renderDatasetDetail() {
+      $('dataset-detail-empty').classList.toggle('hidden', dataset.length > 0);
+      if (!dataset.length) {
+        const emptyCell = document.createElement('td');
+        emptyCell.colSpan = 1;
+        emptyCell.className = 'px-3 py-3 text-sm text-slate-500';
+        emptyCell.textContent = '尚未載入資料。匯入後會在此顯示欄位名稱與資料明細。';
+        const emptyRow = document.createElement('tr');
+        emptyRow.append(emptyCell);
+        $('dataset-detail-body').replaceChildren(emptyRow);
+        $('dataset-page-status').textContent = '尚未載入資料';
+        $('dataset-previous-page').disabled = true;
+        $('dataset-next-page').disabled = true;
+        return;
+      }
+      const pageCount = Math.max(1, Math.ceil(dataset.length / datasetPageSize));
+      datasetPage = Math.min(Math.max(1, datasetPage), pageCount);
+      const start = (datasetPage - 1) * datasetPageSize;
+      const pageRows = dataset.slice(start, start + datasetPageSize);
+      const body = $('dataset-detail-body');
+      body.replaceChildren();
+      pageRows.forEach((row, index) => {
         const tr = document.createElement('tr');
-        [column.name, column.kind === 'numeric' ? '數值' : '類別', column.missing.toLocaleString('zh-TW'), column.unique_count.toLocaleString('zh-TW')].forEach(value => {
+        const rowNumber = document.createElement('td');
+        rowNumber.className = 'whitespace-nowrap px-3 py-2 font-medium text-slate-600';
+        rowNumber.textContent = String(datasetRowIds[start + index]);
+        tr.append(rowNumber);
+        columns.forEach(column => {
           const td = document.createElement('td');
-          td.className = 'px-3 py-2 text-slate-700';
-          td.textContent = value;
+          td.className = `max-w-64 whitespace-nowrap px-3 py-2 ${row[column.name] == null ? 'font-semibold text-rose-700' : 'text-slate-700'}`;
+          td.textContent = row[column.name] == null ? '〈缺失〉' : String(row[column.name]);
+          td.title = td.textContent;
           tr.append(td);
         });
-        tbody.append(tr);
+        body.append(tr);
       });
-      table.append(thead, tbody);
-      container.append(table);
-      container.classList.remove('hidden');
+      $('dataset-page-status').textContent = dataset.length
+        ? `第 ${datasetPage}／${pageCount} 頁；顯示第 ${start + 1}–${Math.min(start + pageRows.length, dataset.length)} 筆，共 ${dataset.length.toLocaleString('zh-TW')} 筆（每頁 ${datasetPageSize} 筆）`
+        : '目前沒有資料列。';
+      $('dataset-previous-page').disabled = datasetPage <= 1;
+      $('dataset-next-page').disabled = datasetPage >= pageCount;
+    }
+
+    function renderMissingOverview() {
+      $('missing-data-panel').classList.remove('hidden');
+      $('missing-data-summary').textContent = `${missingRows.toLocaleString('zh-TW')} 列含缺失值，共 ${missingCells.toLocaleString('zh-TW')} 個缺失儲存格。`;
+      const container = $('missing-column-overview');
+      container.replaceChildren();
+      const missingColumns = columns.filter(column => column.missing > 0);
+      const selector = $('missing-column-select');
+      const previousColumn = selector.value;
+      selector.replaceChildren();
+      if (missingColumns.length) {
+        missingColumns.forEach(column => selector.add(new Option(`${column.name}（缺失 ${column.missing.toLocaleString('zh-TW')} 筆）`, column.name)));
+        selector.value = missingColumns.some(column => column.name === previousColumn) ? previousColumn : missingColumns[0].name;
+        selector.disabled = false;
+      } else {
+        selector.add(new Option('目前沒有含缺失值的欄位', ''));
+        selector.disabled = true;
+      }
+      updateMissingDeleteButton();
+      if (!missingColumns.length) {
+        const message = document.createElement('p');
+        message.className = 'text-sm text-emerald-700';
+        message.textContent = '目前資料沒有缺失值，不需要刪除。';
+        container.append(message);
+        return;
+      }
+      const instruction = document.createElement('p');
+      instruction.className = 'mb-2 text-sm font-medium text-slate-700';
+      instruction.id = 'missing-column-preview-label';
+      container.append(instruction);
+      const rowTable = document.createElement('table');
+      rowTable.className = 'min-w-full divide-y divide-slate-200 text-left text-xs';
+      const rowBody = document.createElement('tbody');
+      const selectedColumn = selector.value;
+      const rowsToDelete = dataset.map((row, index) => ({ row, rowId: datasetRowIds[index] }))
+        .filter(item => item.row[selectedColumn] == null);
+      instruction.textContent = `以下 ${rowsToDelete.length.toLocaleString('zh-TW')} 列在「${selectedColumn}」欄位為缺失；執行後只會刪除這些列：`;
+      rowsToDelete.forEach(({ row, rowId }) => {
+        const tr = document.createElement('tr');
+        const numberCell = document.createElement('td');
+        numberCell.className = 'whitespace-nowrap px-3 py-2 font-medium text-slate-700';
+        numberCell.textContent = String(rowId);
+        tr.append(numberCell);
+        columns.forEach(column => {
+          const td = document.createElement('td');
+          td.className = `max-w-64 whitespace-nowrap px-3 py-2 ${row[column.name] == null ? 'font-semibold text-rose-700' : 'text-slate-700'}`;
+          td.textContent = row[column.name] == null ? '〈缺失〉' : String(row[column.name]);
+          td.title = td.textContent;
+          tr.append(td);
+        });
+        rowBody.append(tr);
+      });
+      rowTable.append(rowBody);
+      const rowTableWrap = document.createElement('div');
+      rowTableWrap.className = 'overflow-x-auto rounded-lg border border-slate-200';
+      rowTableWrap.append(rowTable);
+      container.append(rowTableWrap);
+    }
+
+    function updateMissingDeleteButton() {
+      const button = $('drop-missing-button');
+      const column = columns.find(item => item.name === $('missing-column-select').value);
+      const count = column?.missing || 0;
+      button.disabled = count === 0;
+      button.textContent = `刪除所選欄位缺失列（${count.toLocaleString('zh-TW')}）`;
     }
 
     function showResults(targetId, title, rows, extra = []) {
@@ -988,7 +1464,7 @@
       button.classList.add('opacity-60');
       try {
         const response = await api(endpoint, payload);
-        render(await response.json());
+        await render(await response.json());
         setMessage('分析完成。');
       } catch (error) {
         setMessage(error.message, true);
@@ -1044,19 +1520,148 @@
       showResults('correlation-result', '相關分析結果', rows);
     }
 
+    function renderSingleTest(target, title, result) {
+      const rows = [
+        ['檢定', result.test], [result.statistic_name, fmt(result.statistic)],
+        ['df', dfText(result.df)], [result.p_label || 'p 值', fmtP(result.p)], ['有效樣本數', result.n]
+      ];
+      if (result.z != null) rows.push(['z', fmt(result.z)]);
+      if (result.estimate != null) rows.push(
+        [result.estimate_name, fmt(result.estimate)], ['標準誤', fmt(result.standard_error)],
+        ['平均差 95% CI', result.ci95.map(value => fmt(value)).join(' 至 ')]
+      );
+      if (result.zero_differences != null) rows.push(['零差值（排除）', result.zero_differences]);
+      if (result.skewness != null) rows.push(['偏態', fmt(result.skewness)], ['超額峰度', fmt(result.excess_kurtosis)]);
+      if (result.exact_p != null) rows.push(['精確雙尾 p 值', fmtP(result.exact_p)], ['不一致配對數', result.discordant]);
+      if (result.method) rows.push(['方法', result.method]);
+      const extras = result.table
+        ? [tableFromRows(['', ...result.table.columns], result.table.rows.map((name, index) => [name, ...result.table.values[index]]))]
+        : [];
+      if (result.odds_ratio != null) rows.push(['勝算比', Number.isFinite(result.odds_ratio) ? fmt(result.odds_ratio) : '無限大（零格數）']);
+      showResults(target, title, rows, extras);
+    }
+
+    function renderDiagnostic(result) {
+      renderSingleTest('diagnostic-result', '分布與變異數診斷結果', result);
+    }
+
+    function renderPosthoc(result) {
+      const rankBased = result.test.startsWith('Dunn');
+      showResults('posthoc-result', result.test, [['多重比較校正', result.method]], [tableFromRows(
+        ['組別 1', '組別 2', rankBased ? '平均秩差（1 − 2）' : '平均差（1 − 2）', rankBased ? 'z' : 't', '未校正 p 值', 'Holm 校正 p 值'],
+        result.comparisons.map(item => [item.group1, item.group2, fmt(item.estimate), fmt(item.statistic), fmtP(item.p_raw), fmtP(item.p_adjusted)])
+      )]);
+    }
+
     function renderSurvival(result) {
-      const target = $('survival-result');
-      const image = document.createElement('img');
-      image.src = result.image;
-      image.alt = 'Kaplan–Meier overall survival 曲線及 95% 信賴區間';
-      image.className = 'mt-4 max-h-[30rem] max-w-full';
+      latestSurvivalResult = result;
       const rows = [['分析', result.test], ['有效樣本數', result.n], ['事件數', result.events], ['設限數', result.censored], ['事件值', result.event_value]];
       if (result.logrank) rows.push([`${result.logrank.test} χ²`, fmt(result.logrank.statistic)], ['log-rank df', result.logrank.df], ['log-rank p 值', fmtP(result.logrank.p)]);
       showResults('survival-result', 'Overall survival 分析結果', rows, [
         tableFromRows(['組別', 'n', '事件數', '中位存活時間', `${fmt(result.timepoint)} 時間點存活率`],
-          result.curves.map(row => [row.group, row.n, row.events, row.median_survival == null ? '未達中位數' : fmt(row.median_survival), `${fmt(row.survival_at_timepoint * 100, 2)}%`])),
-        image
+          result.curves.map(row => [row.group, row.n, row.events, row.median_survival == null ? '未達中位數' : fmt(row.median_survival), `${fmt(row.survival_at_timepoint * 100, 2)}%`]))
       ]);
+      renderSurvivalPlot();
+    }
+
+    async function renderSurvivalPlot(format = null) {
+      const message = $('survival-plot-message');
+      try {
+        if (typeof Plotly === 'undefined') throw new Error('無法載入圖表程式庫；請確認網路可連線後重新整理頁面。');
+        if (!latestSurvivalResult) throw new Error('請先執行 Kaplan–Meier 存活分析。');
+        const size = Number($('surv-plot-font-size').value);
+        if (!Number.isFinite(size) || size < 6 || size > 36) throw new Error('字級請設為 6 至 36 pt。');
+        const readRange = axis => {
+          const lowText = $(`surv-plot-${axis}-min`).value;
+          const highText = $(`surv-plot-${axis}-max`).value;
+          const stepText = $(`surv-plot-${axis}-step`).value;
+          const low = lowText === '' ? null : Number(lowText);
+          const high = highText === '' ? null : Number(highText);
+          const step = stepText === '' ? null : Number(stepText);
+          if ((low != null && !Number.isFinite(low)) || (high != null && !Number.isFinite(high))) {
+            throw new Error(`${axis.toUpperCase()} 軸範圍必須是有效數值。`);
+          }
+          if (low != null && high != null && low >= high) throw new Error(`${axis.toUpperCase()} 軸下限必須小於上限。`);
+          if (step != null && (!Number.isFinite(step) || step <= 0)) throw new Error(`${axis.toUpperCase()} 軸刻度間距必須大於 0。`);
+          return { low, high, step };
+        };
+        const xRange = readRange('x'), yRange = readRange('y');
+        if ((xRange.low != null && xRange.low < 0) || (xRange.high != null && xRange.high < 0)) {
+          throw new Error('存活時間的 X 軸範圍不可小於 0。');
+        }
+        if ((yRange.low != null && (yRange.low < 0 || yRange.low > 1)) || (yRange.high != null && (yRange.high < 0 || yRange.high > 1))) {
+          throw new Error('存活率 Y 軸範圍必須介於 0 與 1。');
+        }
+        const palettes = {
+          deep: { line: ['#4c72b0','#55a868','#c44e52','#8172b2','#ccb974','#64b5cd'], fill: ['rgba(76,114,176,0.14)','rgba(85,168,104,0.14)','rgba(196,78,82,0.14)','rgba(129,114,178,0.14)','rgba(204,185,116,0.14)','rgba(100,181,205,0.14)'] },
+          muted: { line: ['#4878d0','#6acc65','#d65f5f','#b47cc7','#c4ad66','#77bedb'], fill: ['rgba(72,120,208,0.14)','rgba(106,204,101,0.14)','rgba(214,95,95,0.14)','rgba(180,124,199,0.14)','rgba(196,173,102,0.14)','rgba(119,190,219,0.14)'] },
+          pastel: { line: ['#6b9ac4','#5ba879','#dc7775','#9c86c4','#ba9c73','#6daebd'], fill: ['rgba(161,201,244,0.25)','rgba(141,229,161,0.25)','rgba(255,159,155,0.25)','rgba(208,187,255,0.25)','rgba(222,187,155,0.25)','rgba(250,176,228,0.25)'] },
+          bright: { line: ['#023eff','#ff7c00','#1ac938','#e8000b','#8b2be2','#9f4800'], fill: ['rgba(2,62,255,0.12)','rgba(255,124,0,0.12)','rgba(26,201,56,0.12)','rgba(232,0,11,0.12)','rgba(139,43,226,0.12)','rgba(159,72,0,0.12)'] },
+          dark: { line: ['#001c7f','#b1400d','#12711c','#8c0800','#591e71','#592f0d'], fill: ['rgba(0,28,127,0.14)','rgba(177,64,13,0.14)','rgba(18,113,28,0.14)','rgba(140,8,0,0.14)','rgba(89,30,113,0.14)','rgba(89,47,13,0.14)'] },
+          colorblind: { line: ['#0173b2','#de8f05','#029e73','#d55e00','#cc78bc','#ca9161'], fill: ['rgba(1,115,178,0.14)','rgba(222,143,5,0.14)','rgba(2,158,115,0.14)','rgba(213,94,0,0.14)','rgba(204,120,188,0.14)','rgba(202,145,97,0.14)'] }
+        };
+        const palette = palettes[$('surv-plot-palette').value] || palettes.deep;
+        const traces = [];
+        latestSurvivalResult.curves.forEach((curve, index) => {
+          const colorIndex = index % palette.line.length;
+          if ($('surv-plot-ci').checked) {
+            traces.push({
+              x: [...curve.trace.x, ...curve.trace.x.slice().reverse()],
+              y: [...curve.trace.upper, ...curve.trace.lower.slice().reverse()],
+              type: 'scatter', mode: 'lines', fill: 'toself', fillcolor: palette.fill[colorIndex],
+              line: { width: 0 }, hoverinfo: 'skip', showlegend: false, legendgroup: curve.group
+            });
+          }
+          traces.push({
+            x: curve.trace.x, y: curve.trace.y, type: 'scatter', mode: 'lines', name: curve.group,
+            line: { color: palette.line[colorIndex], shape: 'hv', width: 2 }, legendgroup: curve.group
+          });
+          if ($('surv-plot-censor').checked) {
+            traces.push({
+              x: curve.trace.censorX, y: curve.trace.censorY, type: 'scatter', mode: 'markers',
+              name: `${curve.group} 設限`, marker: { color: palette.line[colorIndex], symbol: 'cross', size: 8 },
+              showlegend: false, legendgroup: curve.group
+            });
+          }
+        });
+        const xaxis = { title: $('surv-plot-xlabel').value || 'Time', rangemode: 'tozero', tickfont: { size }, titlefont: { size } };
+        const yaxis = { title: $('surv-plot-ylabel').value || 'Survival probability', range: [0, 1], tickfont: { size }, titlefont: { size } };
+        for (const [axis, range, target] of [['x', xRange, xaxis], ['y', yRange, yaxis]]) {
+          if (range.low != null || range.high != null) {
+            const observedMax = axis === 'x'
+              ? Math.max(1, ...latestSurvivalResult.curves.flatMap(curve => [...curve.trace.x, ...curve.trace.censorX]))
+              : 1;
+            target.range = [range.low ?? 0, range.high ?? observedMax];
+          }
+          if (range.step != null) target.dtick = range.step;
+        }
+        const plot = $('survival-plot-preview');
+        await Plotly.newPlot(plot, traces, {
+          title: { text: $('surv-plot-title').value, font: { family: $('surv-plot-font').value, size: size + 2 } },
+          xaxis, yaxis, font: { family: $('surv-plot-font').value, size },
+          template: 'plotly_white', legend: { orientation: 'h', y: -0.2 },
+          margin: { t: 65, r: 25, b: 80, l: 70 }
+        }, { responsive: true, displaylogo: false });
+        if (format) {
+          const dataUrl = await Plotly.toImage(plot, {
+            format, width: 2400, height: 1650, scale: format === 'png' ? 2.5 : 1
+          });
+          const blob = await (await fetch(dataUrl)).blob();
+          const objectUrl = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = objectUrl;
+          link.download = `kaplan-meier-survival.${format}`;
+          document.body.append(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+        }
+        message.textContent = format ? `已產生存活曲線 ${format.toUpperCase()} 圖檔。` : '存活曲線預覽已更新。';
+        message.className = 'mt-3 min-h-5 text-sm text-emerald-700';
+      } catch (error) {
+        message.textContent = error.message;
+        message.className = 'mt-3 min-h-5 text-sm text-rose-600';
+      }
     }
 
     function renderLogrank(result) {
@@ -1066,22 +1671,172 @@
       ]);
     }
 
-    function renderCox(result) {
+    async function renderCox(result) {
+      latestCoxResult = result;
       const rows = [
-        ['模型', result.test], ['有效樣本數', result.n], ['事件數', result.events], ['設限數', result.censored],
-        ['刪除列數（缺失值）', result.dropped_rows], ['Concordance index', fmt(result.concordance)], ['Log likelihood', fmt(result.log_likelihood)],
-        ['概似比 χ²', fmt(result.likelihood_ratio.statistic)], ['概似比 df', result.likelihood_ratio.df], ['概似比 p 值', fmtP(result.likelihood_ratio.p)]
+        ['有效樣本數', result.n], ['事件數', result.events], ['設限數', result.censored],
+        ['因缺失排除', result.dropped_rows], ['一致性指數（C-index）', fmt(result.concordance)],
+        ['整體模型 p 值', fmtP(result.likelihood_ratio.p)]
       ];
-      showResults('cox-result', 'Cox 迴歸結果', rows, [
-        tableFromRows(
-          ['共變數', 'coef', 'SE', 'z', 'p 值', 'HR', '95% CI 下限', '95% CI 上限'],
-          result.coefficients.map(row => [row.variable, fmt(row.coef), fmt(row.se), fmt(row.z), fmtP(row.p), fmt(row.hr), fmt(row.ci95_low), fmt(row.ci95_high)])
-        ),
-        tableFromRows(
-          ['比例風險診斷變項', 'Schoenfeld 檢定統計量', 'p 值'],
-          result.proportional_hazards_test.rows.map(row => [row.variable, fmt(row.test_statistic), fmtP(row.p)])
-        )
-      ]);
+      showResults('cox-result', 'Cox 模型摘要', rows);
+      const target = $('cox-result');
+      const coefficientTable = tableFromRows(
+        ['因素', '風險比（HR）', 'HR 95% 信賴區間', 'p 值'],
+        result.coefficients.map(row => [row.variable, fmt(row.hr), `${fmt(row.ci95_low)} 至 ${fmt(row.ci95_high)}`, fmtP(row.p)])
+      );
+      coefficientTable.classList.add('mt-4');
+      target.append(coefficientTable);
+
+      const advanced = document.createElement('details');
+      advanced.className = 'mt-4 rounded-xl border border-slate-200';
+      const summary = document.createElement('summary');
+      summary.className = 'cursor-pointer list-none px-4 py-3 text-sm font-semibold text-slate-700';
+      summary.textContent = '查看完整統計量與模型診斷';
+      const content = document.createElement('div');
+      content.className = 'space-y-4 border-t border-slate-100 px-4 py-4';
+      const explanation = document.createElement('p');
+      explanation.className = 'text-sm text-slate-600';
+      explanation.textContent = `${result.test}。HR > 1 表示事件風險較高，HR < 1 表示較低；比例風險診斷採 ${result.proportional_hazards_test.method}，需配合研究背景判讀。`;
+      const modelStats = tableFromRows(
+        ['完整模型統計量', '結果'],
+        [
+          ['Log likelihood', fmt(result.log_likelihood)],
+          ['概似比 χ²', fmt(result.likelihood_ratio.statistic)],
+          ['概似比自由度', result.likelihood_ratio.df],
+          ['概似比 p 值', fmtP(result.likelihood_ratio.p)],
+          ['Concordance index', fmt(result.concordance)]
+        ]
+      );
+      const coefficientDetails = tableFromRows(
+        ['因素', '係數（coef）', '標準誤（SE）', 'z', 'p 值'],
+        result.coefficients.map(row => [row.variable, fmt(row.coef), fmt(row.se), fmt(row.z), fmtP(row.p)])
+      );
+      const diagnostics = tableFromRows(
+        ['比例風險診斷變項', 'Schoenfeld 檢定統計量', 'p 值'],
+        result.proportional_hazards_test.rows.map(row => [row.variable, fmt(row.test_statistic), fmtP(row.p)])
+      );
+      content.append(explanation, modelStats, coefficientDetails, diagnostics);
+      advanced.append(summary, content);
+      target.append(advanced);
+      $('cox-forest-section').classList.remove('hidden');
+      await renderCoxForest(result);
+    }
+
+    async function renderCoxForest(result, format = null) {
+      const message = $('cox-forest-message');
+      try {
+        if (typeof Plotly === 'undefined') throw new Error('無法載入 Plotly，請確認網路連線後重新整理頁面。');
+        const rows = result.coefficients.filter(row =>
+          Number.isFinite(row.hr) && row.hr > 0
+          && Number.isFinite(row.ci95_low) && row.ci95_low > 0
+          && Number.isFinite(row.ci95_high) && row.ci95_high >= row.hr
+          && row.ci95_low <= row.hr
+        );
+        if (!rows.length) throw new Error('沒有可繪製的有效 HR 與信賴區間。');
+        const fontSize = Number($('cox-forest-font-size').value);
+        const markerSize = Number($('cox-forest-marker-size').value);
+        if (!Number.isFinite(fontSize) || fontSize < 8 || fontSize > 24) throw new Error('森林圖字級請設定為 8 至 24 pt。');
+        if (!Number.isFinite(markerSize) || markerSize < 4 || markerSize > 20) throw new Error('森林圖點大小請設定為 4 至 20。');
+        const scale = $('cox-forest-scale').value;
+        const readBound = id => {
+          const text = $(id).value.trim();
+          if (!text) return null;
+          const value = Number(text);
+          if (!Number.isFinite(value) || value <= 0) throw new Error('HR 軸上下限必須是大於 0 的有效數值。');
+          return value;
+        };
+        const requestedMin = readBound('cox-forest-x-min');
+        const requestedMax = readBound('cox-forest-x-max');
+        if (requestedMin != null && requestedMax != null && requestedMin >= requestedMax) {
+          throw new Error('HR 軸下限必須小於上限。');
+        }
+        const orderedRows = rows.slice();
+        const sortOrder = $('cox-forest-sort').value;
+        if (sortOrder !== 'input') {
+          orderedRows.sort((a, b) => sortOrder === 'hr-ascending' ? a.hr - b.hr : b.hr - a.hr);
+        }
+        const plot = $('cox-forest-plot');
+        const color = $('cox-forest-color').value;
+        const showReference = $('cox-forest-reference').checked;
+        const bounds = orderedRows.flatMap(row => [row.ci95_low, row.ci95_high]);
+        if (showReference) bounds.push(1);
+        const autoMin = Math.min(...bounds);
+        const autoMax = Math.max(...bounds);
+        const rangePadding = (autoMax - autoMin) * 0.12 || autoMax * 0.05;
+        const dataMin = scale === 'log'
+          ? Math.max(Number.MIN_VALUE, autoMin / (autoMax / autoMin) ** 0.08)
+          : autoMin - rangePadding;
+        const dataMax = scale === 'log'
+          ? autoMax * (autoMax / autoMin) ** 0.08
+          : autoMax + rangePadding;
+        const axisMin = requestedMin ?? dataMin;
+        const axisMax = requestedMax ?? dataMax;
+        if (scale === 'log' && (axisMin <= 0 || axisMax <= 0)) throw new Error('對數 HR 軸範圍必須大於 0。');
+        plot.style.height = `${Math.max(380, 160 + orderedRows.length * 52)}px`;
+        await Plotly.newPlot(plot, [{
+          type: 'scatter',
+          mode: 'markers',
+          orientation: 'h',
+          x: orderedRows.map(row => row.hr),
+          y: orderedRows.map(row => row.variable),
+          error_x: {
+            type: 'data',
+            symmetric: false,
+            array: orderedRows.map(row => row.ci95_high - row.hr),
+            arrayminus: orderedRows.map(row => row.hr - row.ci95_low),
+            visible: true,
+            thickness: 1.5,
+            width: 5,
+            color
+          },
+          marker: { color, size: markerSize },
+          customdata: orderedRows.map(row => [row.ci95_low, row.ci95_high, row.p]),
+          hovertemplate: '%{y}<br>HR = %{x:.4g}<br>95% CI: %{customdata[0]:.4g}–%{customdata[1]:.4g}<br>p = %{customdata[2]:.4g}<extra></extra>'
+        }], {
+          title: { text: $('cox-forest-title').value, font: { family: $('cox-forest-font').value, size: fontSize + 2 } },
+          xaxis: {
+            title: `${$('cox-forest-xlabel').value || '風險比（HR）'}${scale === 'log' ? '（對數刻度）' : ''}`,
+            type: scale,
+            range: scale === 'log' ? [Math.log10(axisMin), Math.log10(axisMax)] : [axisMin, axisMax],
+            showgrid: $('cox-forest-grid').checked, gridcolor: '#e5e7eb',
+            tickfont: { family: $('cox-forest-font').value, size: fontSize },
+            titlefont: { family: $('cox-forest-font').value, size: fontSize }
+          },
+          yaxis: { title: '', autorange: 'reversed', automargin: true, tickfont: { family: $('cox-forest-font').value, size: fontSize } },
+          shapes: showReference ? [{
+            type: 'line', xref: 'x', yref: 'paper', x0: 1, x1: 1, y0: 0, y1: 1,
+            line: { color: '#64748b', width: 1.5, dash: 'dash' }
+          }] : [],
+          annotations: showReference ? [{
+            x: 1, y: 1, xref: 'x', yref: 'paper', text: 'HR = 1',
+            showarrow: false, xanchor: 'left', yanchor: 'bottom',
+            font: { family: $('cox-forest-font').value, size: fontSize - 1, color: '#64748b' }
+          }] : [],
+          font: { family: $('cox-forest-font').value, size: fontSize },
+          template: 'plotly_white',
+          margin: { t: 65, r: 25, b: 65, l: 30 }
+        }, { responsive: true, displaylogo: false });
+        if (format) {
+          const dataUrl = await Plotly.toImage(plot, {
+            format, width: 2400, height: Math.max(1200, 500 + rows.length * 90),
+            scale: format === 'png' ? 2.5 : 1
+          });
+          const blob = await (await fetch(dataUrl)).blob();
+          const objectUrl = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = objectUrl;
+          link.download = `cox-forest-plot.${format}`;
+          document.body.append(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+        }
+        message.textContent = format ? `已產生森林圖 ${format.toUpperCase()} 圖檔。` : '';
+        message.className = `mb-2 min-h-5 text-sm ${format ? 'text-emerald-700' : 'text-slate-500'}`;
+      } catch (error) {
+        message.textContent = error.message;
+        message.className = 'mb-2 min-h-5 text-sm text-rose-600';
+      }
     }
 
     function survivalPayload(prefix) {
@@ -1119,24 +1874,82 @@
 
     async function createPlot(format, download) {
       const message = $('plot-message');
-      message.textContent = '正在使用 seaborn 繪圖…';
+      message.textContent = '正在於瀏覽器產生圖表…';
       message.className = 'mt-3 min-h-5 text-sm text-slate-500';
       try {
-        const response = await api(`/api/plot?format=${format}`, plotPayload());
-        const blob = await response.blob();
-        const url = URL.createObjectURL(blob);
+        if (typeof Plotly === 'undefined') throw new Error('無法載入圖表程式庫；請確認網路可連線後重新整理頁面。');
+        if (!datasetRows) throw new Error('請先匯入研究資料。');
+        const payload = plotPayload(), xName = payload.x, yName = payload.y, hueName = payload.hue || null;
+        requireColumn(xName);
+        if (payload.kind !== 'scatter') requireColumn(yName);
+        if (payload.kind === 'scatter' && xName === yName) throw new Error('散佈圖的 X 軸與 Y 軸必須選擇不同欄位。');
+        if (hueName) requireColumn(hueName);
+        const size = Number(payload.font_size);
+        if (!Number.isFinite(size) || size < 6 || size > 36) throw new Error('字級請設為 6 至 36 pt。');
+        for (const axis of ['x', 'y']) {
+          const low = payload[`${axis}_min`], high = payload[`${axis}_max`], step = payload[`${axis}_step`];
+          if (low != null && high != null && low >= high) throw new Error(`${axis.toUpperCase()} 軸下限必須小於上限。`);
+          if (step != null && step <= 0) throw new Error(`${axis.toUpperCase()} 軸刻度間距必須大於 0。`);
+        }
+        const complete = dataset.filter(row => !isMissing(row[xName]) && (payload.kind === 'scatter' ? numeric(row[xName]) != null && numeric(row[yName]) != null : numeric(row[yName]) != null) && (!hueName || !isMissing(row[hueName])));
+        if (!complete.length) throw new Error('所選欄位沒有可繪圖的完整觀測值。');
+        const palettes = {
+          deep: ['#4c72b0','#55a868','#c44e52','#8172b2','#ccb974','#64b5cd'],
+          muted: ['#4878d0','#6acc65','#d65f5f','#b47cc7','#c4ad66','#77bedb'],
+          pastel: ['#a1c9f4','#8de5a1','#ff9f9b','#d0bbff','#debb9b','#fab0e4'],
+          bright: ['#023eff','#ff7c00','#1ac938','#e8000b','#8b2be2','#9f4800'],
+          dark: ['#001c7f','#b1400d','#12711c','#8c0800','#591e71','#592f0d'],
+          colorblind: ['#0173b2','#de8f05','#029e73','#d55e00','#cc78bc','#ca9161']
+        };
+        const palette = palettes[payload.palette] || palettes.deep;
+        const hueValues = hueName ? sortValues(new Set(complete.map(row => String(row[hueName])))) : [''];
+        const categories = sortValues(new Set(complete.map(row => String(row[xName]))));
+        let traces = [];
+        if (payload.kind === 'scatter') {
+          traces = hueValues.map((hue, index) => {
+            const subset = complete.filter(row => !hueName || String(row[hueName]) === hue);
+            return { x: subset.map(row => numeric(row[xName])), y: subset.map(row => numeric(row[yName])), type: 'scatter', mode: 'markers', name: hue || yName, marker: { color: palette[index % palette.length], size: 8, opacity: 0.8 } };
+          });
+        } else if (payload.kind === 'box') {
+          hueValues.forEach((hue, index) => categories.forEach(category => {
+            const subset = complete.filter(row => String(row[xName]) === category && (!hueName || String(row[hueName]) === hue));
+            if (subset.length) traces.push({ x: subset.map(() => category), y: subset.map(row => numeric(row[yName])), type: 'box', name: hueName ? `${category} · ${hue}` : category, marker: { color: palette[index % palette.length] }, boxpoints: 'outliers' });
+          }));
+        } else {
+          hueValues.forEach((hue, index) => {
+            const subset = complete.filter(row => !hueName || String(row[hueName]) === hue);
+            const summaries = categories.map(category => {
+              const values = subset.filter(row => String(row[xName]) === category).map(row => numeric(row[yName])).filter(value => value != null);
+              if (!values.length) return { avg: null, error: 0 };
+              const sd = variance(values), critical = values.length > 1 ? jStat.studentt.inv(0.975, values.length - 1) : 0;
+              return { avg: mean(values), error: sd == null ? 0 : critical * sd / Math.sqrt(values.length) };
+            });
+            traces.push({ x: categories, y: summaries.map(item => item.avg), type: 'bar', name: hue || yName, marker: { color: palette[index % palette.length] }, error_y: { type: 'data', array: summaries.map(item => item.error), visible: true } });
+          });
+        }
+        const xaxis = { title: payload.xlabel || xName, tickfont: { size }, titlefont: { size }, showgrid: true, gridcolor: '#e5e7eb' };
+        const yaxis = { title: payload.ylabel || yName, tickfont: { size }, titlefont: { size }, showgrid: true, gridcolor: '#e5e7eb' };
+        if (payload.kind === 'scatter') xaxis.type = 'linear';
+        for (const axis of ['x', 'y']) {
+          const target = axis === 'x' ? xaxis : yaxis;
+          if (payload[`${axis}_min`] != null || payload[`${axis}_max`] != null) target.range = [payload[`${axis}_min`] ?? null, payload[`${axis}_max`] ?? null];
+          if (payload[`${axis}_step`] != null) target.dtick = payload[`${axis}_step`];
+        }
+        const plot = document.createElement('div');
+        plot.style.height = '520px';
+        $('plot-preview').replaceChildren(plot);
+        await Plotly.newPlot(plot, traces, {
+          title: { text: payload.title, font: { size: size + 2, family: payload.font_family } },
+          xaxis, yaxis, font: { family: payload.font_family, size },
+          barmode: hueName ? 'group' : 'relative', boxmode: hueName ? 'group' : 'overlay',
+          template: 'plotly_white', margin: { t: 65, r: 25, b: 75, l: 70 }
+        }, { responsive: true, displaylogo: false });
         if (download) {
+          const href = await Plotly.toImage(plot, { format, width: 2400, height: 1650, scale: format === 'png' ? 2.5 : 1 });
           const link = document.createElement('a');
-          link.href = url;
+          link.href = href;
           link.download = `statistical-plot.${format}`;
           link.click();
-          setTimeout(() => URL.revokeObjectURL(url), 1000);
-        } else {
-          const previous = $('plot-preview').dataset.url;
-          $('plot-preview').src = url;
-          $('plot-preview').classList.remove('hidden');
-          $('plot-preview').dataset.url = url;
-          if (previous) URL.revokeObjectURL(previous);
         }
         message.textContent = download ? `已產生 ${format.toUpperCase()} 圖檔。` : '圖表預覽已更新。';
       } catch (error) {
@@ -1146,53 +1959,83 @@
     }
 
     $('analysis-upload-button').addEventListener('click', () => $('data-file').click());
+    $('dataset-previous-page').addEventListener('click', () => {
+      if (datasetPage > 1) {
+        datasetPage--;
+        renderDatasetDetail();
+      }
+    });
+    $('dataset-next-page').addEventListener('click', () => {
+      if (datasetPage < Math.ceil(dataset.length / datasetPageSize)) {
+        datasetPage++;
+        renderDatasetDetail();
+      }
+    });
     $('data-file').addEventListener('change', async event => {
       const file = event.target.files[0];
       if (!file) return;
       const status = $('dataset-status');
       status.textContent = '正在本機讀取資料…';
-      const form = new FormData();
-      form.append('file', file);
+      const uploadButton = $('analysis-upload-button');
+      uploadButton.disabled = true;
+      uploadButton.textContent = '正在匯入…';
       try {
-        const response = await fetch('/api/upload', { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' }, body: form });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || `上傳失敗（${response.status}）。`);
-        columns = result.columns;
-        datasetRows = result.rows;
-        missingRows = result.missing_rows;
+        datasetPage = 1;
+        const result = await parseFile(file);
         status.textContent = `目前資料：${result.filename}`;
         $('dataset-shape').textContent = `${result.rows.toLocaleString('zh-TW')} 筆 × ${columns.length} 欄；${missingRows.toLocaleString('zh-TW')} 列含缺失值`;
-        $('drop-missing-button').disabled = missingRows === 0;
         populateColumnSelectors();
-        renderColumnOverview();
-        setMessage('資料已載入本機分析服務。資料於閒置 1 小時後自動清除。');
+        renderDatasetDetail();
+        renderMissingOverview();
+        setMessage('資料已載入此瀏覽器分頁，統計分析將於本機執行。');
       } catch (error) {
         status.textContent = '載入失敗。';
         setMessage(error.message, true);
       } finally {
         event.target.value = '';
+        uploadButton.disabled = false;
+        uploadButton.textContent = '匯入研究資料（CSV／Excel）';
       }
     });
 
-    $('drop-missing-button').addEventListener('click', async () => {
-      if (!datasetRows || !missingRows) return;
-      if (!window.confirm(`將刪除 ${missingRows.toLocaleString('zh-TW')} 列含缺失值的資料；此動作只影響目前載入的資料集，原始檔案不會更動。要繼續嗎？`)) return;
+    $('missing-column-select').addEventListener('change', () => {
+      renderMissingOverview();
+    });
+
+    $('drop-missing-button').addEventListener('click', () => {
+      const columnName = $('missing-column-select').value;
+      const selectedColumn = columns.find(column => column.name === columnName);
+      if (!selectedColumn || selectedColumn.missing === 0) return;
+      const rowsToDelete = dataset.reduce((count, row) => count + Number(row[columnName] == null), 0);
+      if (datasetRows - rowsToDelete < 1) {
+        setMessage(`「${columnName}」欄位所有資料列皆為缺失值；為保留至少一筆資料，未執行刪除。`, true);
+        return;
+      }
+      if (!window.confirm(`「${columnName}」欄位有 ${rowsToDelete.toLocaleString('zh-TW')} 列缺失值。確定只刪除這些資料列？其他欄位的缺失值會保留。`)) return;
       const button = $('drop-missing-button');
       button.disabled = true;
       try {
-        const response = await api('/api/dataset/drop-missing', {});
-        const result = await response.json();
-        columns = result.columns;
-        datasetRows = result.rows;
-        missingRows = result.missing_rows;
+        const before = datasetRows;
+        const retainedRows = [];
+        const retainedIds = [];
+        dataset.forEach((row, index) => {
+          const rowId = datasetRowIds[index];
+          if (row[columnName] != null) {
+            retainedRows.push(row);
+            retainedIds.push(rowId);
+          }
+        });
+        const result = inspectData(retainedRows, retainedIds);
+        result.removed_rows = before - result.rows;
         $('dataset-shape').textContent = `${datasetRows.toLocaleString('zh-TW')} 筆 × ${columns.length} 欄；${missingRows.toLocaleString('zh-TW')} 列含缺失值`;
         populateColumnSelectors();
-        renderColumnOverview();
-        setMessage(`已移除 ${result.removed_rows.toLocaleString('zh-TW')} 列含缺失值的資料；目前剩餘 ${datasetRows.toLocaleString('zh-TW')} 列。`);
+        renderDatasetDetail();
+        renderMissingOverview();
+        setMessage(`已刪除「${columnName}」欄位缺失的 ${result.removed_rows.toLocaleString('zh-TW')} 列；其他欄位缺失值保留，目前剩餘 ${datasetRows.toLocaleString('zh-TW')} 列。`);
       } catch (error) {
         setMessage(error.message, true);
       } finally {
-        button.disabled = missingRows === 0;
+        updateMissingDeleteButton();
       }
     });
 
@@ -1204,8 +2047,39 @@
         runAnalysis(action, '/api/analyze/continuous', { value: $('compare-value').value, group: $('compare-group').value, method }, renderContinuous));
     }
 
+    for (const [action, method] of [['one-sample-t', 't'], ['one-sample-wilcoxon', 'wilcoxon']]) {
+      document.querySelector(`[data-action="${action}"]`).addEventListener('click', () =>
+        runAnalysis(action, '/api/analyze/one-sample', {
+          value: $('onesample-value').value, reference: $('onesample-reference').value, method
+        }, result => renderSingleTest('paired-result', '單一樣本檢定結果', result)));
+    }
+    for (const [action, method] of [['paired-t', 't'], ['paired-wilcoxon', 'wilcoxon']]) {
+      document.querySelector(`[data-action="${action}"]`).addEventListener('click', () =>
+        runAnalysis(action, '/api/analyze/paired', {
+          before: $('paired-before').value, after: $('paired-after').value, method
+        }, result => renderSingleTest('paired-result', '配對檢定結果', result)));
+    }
+    for (const [action, method] of [['normality', 'jarque-bera'], ['variance', 'brown-forsythe']]) {
+      document.querySelector(`[data-action="${action}"]`).addEventListener('click', () =>
+        runAnalysis(action, '/api/analyze/diagnostics', {
+          value: $('normality-value').value, group: $('variance-group').value, method
+        }, renderDiagnostic));
+    }
+    for (const [action, method] of [['posthoc-anova', 'anova'], ['posthoc-dunn', 'dunn']]) {
+      document.querySelector(`[data-action="${action}"]`).addEventListener('click', () =>
+        runAnalysis(action, '/api/analyze/posthoc', {
+          value: $('compare-value').value, group: $('compare-group').value, method
+        }, renderPosthoc));
+    }
+
     document.querySelector('[data-action="categorical"]').addEventListener('click', () =>
       runAnalysis('categorical', '/api/analyze/categorical', { row: $('chi-row').value, column: $('chi-column').value, correction: $('chi-correction').checked }, renderChiSquare));
+    document.querySelector('[data-action="fisher"]').addEventListener('click', () =>
+      runAnalysis('fisher', '/api/analyze/fisher', { row: $('chi-row').value, column: $('chi-column').value },
+        result => renderSingleTest('categorical-result', 'Fisher 精確檢定結果', result)));
+    document.querySelector('[data-action="mcnemar"]').addEventListener('click', () =>
+      runAnalysis('mcnemar', '/api/analyze/mcnemar', { before: $('mcnemar-before').value, after: $('mcnemar-after').value },
+        result => renderSingleTest('mcnemar-result', 'McNemar 檢定結果', result)));
 
     for (const method of ['pearson', 'spearman']) {
       document.querySelector(`[data-action="${method}"]`).addEventListener('click', () =>
@@ -1215,11 +2089,24 @@
     document.querySelector('[data-action="survival"]').addEventListener('click', () =>
       runAnalysis('survival', '/api/analyze/survival', { ...survivalPayload('surv'), group: $('surv-group').value, include_logrank: false }, renderSurvival));
 
+    $('surv-plot-update').addEventListener('click', () => renderSurvivalPlot());
+    $('surv-plot-download-png').addEventListener('click', () => renderSurvivalPlot('png'));
+    $('surv-plot-download-svg').addEventListener('click', () => renderSurvivalPlot('svg'));
+
     document.querySelector('[data-action="logrank"]').addEventListener('click', () =>
       runAnalysis('logrank', '/api/analyze/logrank', { ...survivalPayload('surv'), group: $('surv-group').value }, renderLogrank));
 
     document.querySelector('[data-action="cox"]').addEventListener('click', () =>
       runAnalysis('cox', '/api/analyze/cox', { ...survivalPayload('cox'), covariates: [...$('cox-covariates').querySelectorAll('input:checked')].map(input => input.value) }, renderCox));
+    $('cox-forest-download-png').addEventListener('click', () => {
+      if (latestCoxResult) renderCoxForest(latestCoxResult, 'png');
+    });
+    $('cox-forest-download-svg').addEventListener('click', () => {
+      if (latestCoxResult) renderCoxForest(latestCoxResult, 'svg');
+    });
+    $('cox-forest-update').addEventListener('click', () => {
+      if (latestCoxResult) renderCoxForest(latestCoxResult);
+    });
 
     $('surv-event').addEventListener('change', populateEventValueSelectors);
     $('cox-event').addEventListener('change', populateEventValueSelectors);
@@ -1229,11 +2116,9 @@
     $('download-png-button').addEventListener('click', () => createPlot('png', true));
     $('download-svg-button').addEventListener('click', () => createPlot('svg', true));
 
-    fetch('/api/fonts').then(response => response.json()).then(result => {
-      fontNames = result.fonts || [];
-      replaceOptions($('plot-font'), fontNames.map(name => ({ value: name, label: name })), '選擇已安裝字型');
-    }).catch(() => {
-      $('plot-message').textContent = '無法載入本機字型清單；請確認分析服務正在執行。';
+    Promise.resolve().then(() => {
+      fontNames = ['Arial', 'Helvetica', 'Times New Roman', 'Georgia', 'Verdana', 'Noto Sans TC', 'PingFang TC'];
+      replaceOptions($('plot-font'), fontNames.map(name => ({ value: name, label: name })), '選擇字型');
     });
 
     updatePlotControls();
