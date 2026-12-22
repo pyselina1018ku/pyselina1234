@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="提供生物統計分析、檢定與互動式繪圖的繁體中文平台。">
   <title>生統數據分析與繪圖平台</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jstat@1.9.6/dist/jstat.min.js"></script>
-  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <script src="assets/vendor/tailwindcss.js"></script>
+  <script src="assets/vendor/xlsx.full.min.js"></script>
+  <script src="assets/vendor/jstat.min.js"></script>
+  <script src="assets/vendor/plotly-2.35.2.min.js"></script>
   <style>
     body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
     .chart-wrap { position: relative; height: 18rem; }
@@ -359,7 +359,7 @@
       </section>
     </main>
     <footer class="mt-8 border-t border-slate-200 pt-4 text-xs leading-5 text-slate-500">
-      CSV／Excel 資料只在此瀏覽器分頁記憶體中處理；不會上傳至外部網站。版面、試算表解析、統計函式與圖表程式由 CDN 載入，首次使用需要網路連線。支援 UTF-8／Big5 CSV、XLSX 與 XLS。
+      CSV／Excel 資料只在此瀏覽器分頁記憶體中處理；不會上傳至外部網站。版面、試算表解析、統計函式與圖表程式均由本專案提供，不需連線至第三方程式庫。支援 UTF-8／Big5 CSV、XLSX 與 XLS。
     </footer>
   </div>
 
@@ -440,7 +440,7 @@
     }
 
     async function parseFile(file) {
-      if (typeof XLSX === 'undefined') throw new Error('無法載入試算表解析程式庫；請確認網路可連線後重新整理頁面。');
+      if (typeof XLSX === 'undefined') throw new Error('無法載入本機試算表解析程式庫；請確認 assets/vendor/xlsx.full.min.js 檔案存在後重新整理頁面。');
       const extension = file.name.split('.').pop().toLowerCase();
       if (!['csv', 'xls', 'xlsx'].includes(extension)) throw new Error('不支援此檔案格式；請選擇 CSV、XLS 或 XLSX。');
       let workbook;
@@ -1047,7 +1047,7 @@
     }
 
     function analyzeLocally(path, body) {
-      if (typeof jStat === 'undefined') throw new Error('無法載入統計函式庫；請確認網路可連線後重新整理頁面。');
+      if (typeof jStat === 'undefined') throw new Error('無法載入本機統計函式庫；請確認 assets/vendor/jstat.min.js 檔案存在後重新整理頁面。');
       if (path.endsWith('/one-sample')) return analyzeOneSample(body);
       if (path.endsWith('/paired')) return analyzePaired(body);
       if (path.endsWith('/diagnostics')) return analyzeDiagnostics(body);
@@ -1567,7 +1567,7 @@
     async function renderSurvivalPlot(format = null) {
       const message = $('survival-plot-message');
       try {
-        if (typeof Plotly === 'undefined') throw new Error('無法載入圖表程式庫；請確認網路可連線後重新整理頁面。');
+        if (typeof Plotly === 'undefined') throw new Error('無法載入本機圖表程式庫；請確認 assets/vendor/plotly-2.35.2.min.js 檔案存在後重新整理頁面。');
         if (!latestSurvivalResult) throw new Error('請先執行 Kaplan–Meier 存活分析。');
         const size = Number($('surv-plot-font-size').value);
         if (!Number.isFinite(size) || size < 6 || size > 36) throw new Error('字級請設為 6 至 36 pt。');
@@ -1725,7 +1725,7 @@
     async function renderCoxForest(result, format = null) {
       const message = $('cox-forest-message');
       try {
-        if (typeof Plotly === 'undefined') throw new Error('無法載入 Plotly，請確認網路連線後重新整理頁面。');
+        if (typeof Plotly === 'undefined') throw new Error('無法載入本機 Plotly 程式庫；請確認 assets/vendor/plotly-2.35.2.min.js 檔案存在後重新整理頁面。');
         const rows = result.coefficients.filter(row =>
           Number.isFinite(row.hr) && row.hr > 0
           && Number.isFinite(row.ci95_low) && row.ci95_low > 0
@@ -1877,7 +1877,7 @@
       message.textContent = '正在於瀏覽器產生圖表…';
       message.className = 'mt-3 min-h-5 text-sm text-slate-500';
       try {
-        if (typeof Plotly === 'undefined') throw new Error('無法載入圖表程式庫；請確認網路可連線後重新整理頁面。');
+        if (typeof Plotly === 'undefined') throw new Error('無法載入本機圖表程式庫；請確認 assets/vendor/plotly-2.35.2.min.js 檔案存在後重新整理頁面。');
         if (!datasetRows) throw new Error('請先匯入研究資料。');
         const payload = plotPayload(), xName = payload.x, yName = payload.y, hueName = payload.hue || null;
         requireColumn(xName);

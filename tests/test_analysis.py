@@ -135,8 +135,14 @@ class AnalysisEndpointsTest(unittest.TestCase):
                 b'function analyzeFisher(body)', b'function analyzeMcNemar(body)',
             ):
                 self.assertIn(method, response.data)
-            self.assertIn(b'xlsx@0.18.5', response.data)
-            self.assertIn(b'plotly-2.35.2', response.data)
+            for library in (
+                b'assets/vendor/tailwindcss.js',
+                b'assets/vendor/xlsx.full.min.js',
+                b'assets/vendor/jstat.min.js',
+                b'assets/vendor/plotly-2.35.2.min.js',
+            ):
+                self.assertIn(library, response.data)
+            self.assertNotIn(b'https://', response.data)
             self.assertNotIn(b"fetch('/api/", response.data)
             self.assertIn("生統數據分析與繪圖平台".encode(), response.data)
             self.assertNotIn("銷售".encode(), response.data)
