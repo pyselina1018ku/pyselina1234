@@ -102,6 +102,14 @@ class AnalysisEndpointsTest(unittest.TestCase):
             self.assertIn(b'id="missing-column-overview"', response.data)
             self.assertIn(b'id="missing-column-select"', response.data)
             self.assertIn(b'id="drop-missing-button"', response.data)
+            for control in (
+                b'scale-group-title', b'scale-group-source', b'scale-group-method',
+                b'scale-group-cutpoints', b'scale-group-count', b'scale-group-name',
+                b'scale-group-create', b'function createScaleGroups()',
+            ):
+                self.assertIn(control, response.data)
+            for method in (b'value="cutpoints"', b'value="equal-width"', b'value="quantile"'):
+                self.assertIn(method, response.data)
             self.assertIn(b'id="dataset-detail"', response.data)
             self.assertIn("資料明細（每頁 10 筆）".encode(), response.data)
             self.assertNotIn(b'id="dataset-detail-head"', response.data)
