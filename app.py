@@ -598,6 +598,9 @@ def cox_regression():
     covariates = body.get("covariates")
     if not isinstance(covariates, list) or not covariates:
         raise AnalysisError("Cox 迴歸至少需要選擇一個共變數。")
+    reference_groups = body.get("reference_groups", {})
+    if not isinstance(reference_groups, dict) or any(column not in covariates for column in reference_groups):
+        raise AnalysisError("參考組設定必須對應至已選取的共變數。")
     data, time_column, event_column, _ = survival_arrays(frame, body)
     for column in covariates:
         require_column(frame, column)
@@ -611,12 +614,21 @@ def cox_regression():
         numeric = pd.to_numeric(source, errors="coerce")
         is_numeric = numeric.notna().sum() >= 2 and numeric.notna().sum() >= source.notna().sum() * 0.8
         if is_numeric:
+            if column in reference_groups:
+                raise AnalysisError(f"數值共變數「{column}」不可設定類別參考組。")
             encoded_name = f"x{index}"
             data[encoded_name] = numeric
             display_names[encoded_name] = column
         else:
             category_values = source.astype("category")
             levels = list(category_values.cat.categories)
+            requested_reference = reference_groups.get(column)
+            if column in reference_groups:
+                reference_level = next((level for level in levels if str(level) == str(requested_reference)), None)
+                if reference_level is None:
+                    raise AnalysisError(f"類別共變數「{column}」的參考組「{requested_reference}」不在有效資料中。")
+                levels = [reference_level, *(level for level in levels if level != reference_level)]
+                category_values = category_values.cat.reorder_categories(levels)
             dummies = pd.get_dummies(category_values, prefix=f"x{index}", drop_first=True, dtype=float)
             if dummies.shape[1] == 0:
                 continue

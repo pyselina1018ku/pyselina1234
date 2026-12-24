@@ -327,8 +327,17 @@
             選擇分析因素 <span id="cox-covariates-summary" class="ml-2 font-normal text-slate-500">尚未選擇</span>
           </summary>
           <div class="border-t border-slate-100 px-4 py-3">
-            <p class="mb-3 text-xs text-slate-500">勾選要納入模型的因素，可選數值或類別欄位。至少選擇一項；類別欄位會自動建立參考組比較。</p>
+            <p class="mb-3 text-xs text-slate-500">勾選要納入模型的因素，可選數值或類別欄位。至少選擇一項；類別欄位會建立參考組比較。</p>
             <div id="cox-covariates" class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3"></div>
+            <div class="mt-4 grid gap-4 sm:grid-cols-2">
+              <label class="text-sm font-medium text-slate-600">要設定參考組的類別變項
+                <select id="cox-reference-covariate" class="field mt-1.5" disabled></select>
+              </label>
+              <label class="text-sm font-medium text-slate-600">參考組
+                <select id="cox-reference-level" class="field mt-1.5" disabled></select>
+              </label>
+            </div>
+            <p id="cox-reference-help" class="mt-2 text-xs text-slate-500">勾選類別變項後，可逐一指定參考組；切換變項時設定會保留，未設定者沿用自動排序的第一組。</p>
           </div>
         </details>
         <button id="analysis-cox-button" class="action mt-4 scroll-mt-6" data-action="cox" type="button">執行 Cox 分析</button>
@@ -445,6 +454,7 @@
     const datasetPageSize = 10;
     let latestSurvivalResult = null;
     let latestCoxResult = null;
+    const coxReferenceGroups = {};
     const analysisPageNames = new Set(['descriptive', 'parametric', 'chi-square', 'survival', 'plots']);
     const reportResultSections = [
       ['descriptive-result', '描述統計'],
@@ -1226,10 +1236,15 @@
           design.push(rowIndex => numeric(dataset[rowIndex][name]));
         } else {
           const levels = sortValues(new Set(valid.map(String)));
-          for (const level of levels.slice(1)) {
-            names.push(`${name} = ${level}（參考組：${levels[0]}）`);
-            design.push(rowIndex => String(dataset[rowIndex][name]) === level ? 1 : 0);
+            const requestedReference = body.reference_groups?.[name];
+            if (requestedReference != null && !levels.includes(String(requestedReference))) {
+              throw new Error(`類別變項「${name}」的參考組「${requestedReference}」不在有效資料中。`);
           }
+            const reference = requestedReference == null ? levels[0] : String(requestedReference);
+            for (const level of levels.filter(level => level !== reference)) {
+              names.push(`${name} = ${level}（參考組：${reference}）`);
+              design.push(rowIndex => String(dataset[rowIndex][name]) === level ? 1 : 0);
+            }
         }
       }
       const observations = [];
@@ -1582,9 +1597,38 @@
       updateCoxCovariateSummary();
     }
 
+    function updateCoxReferenceControls() {
+      const previousCovariate = $('cox-reference-covariate').value;
+      const selected = new Set([...$('cox-covariates').querySelectorAll('input:checked')].map(input => input.value));
+      const categorical = columns.filter(column => column.kind === 'categorical' && selected.has(column.name));
+      const covariateSelect = $('cox-reference-covariate');
+      const levelSelect = $('cox-reference-level');
+      covariateSelect.replaceChildren(new Option(categorical.length ? '選擇類別變項' : '請先勾選類別變項', ''));
+      categorical.forEach(column => covariateSelect.add(new Option(column.name, column.name)));
+      covariateSelect.disabled = categorical.length === 0;
+      if (categorical.some(column => column.name === previousCovariate)) covariateSelect.value = previousCovariate;
+      else if (categorical.length) covariateSelect.selectedIndex = 1;
+
+      const column = categorical.find(item => item.name === covariateSelect.value);
+      const levels = column ? sortValues(new Set(dataset.map(row => row[column.name]).filter(value => !isMissing(value)).map(String))) : [];
+      levelSelect.replaceChildren(new Option(levels.length ? '選擇參考組' : '無可用組別', ''));
+      levels.forEach(level => levelSelect.add(new Option(level, level)));
+      levelSelect.disabled = levels.length < 2;
+      const savedLevel = coxReferenceGroups[covariateSelect.value];
+      if (levels.includes(savedLevel)) levelSelect.value = savedLevel;
+      else if (levels.length) {
+        levelSelect.selectedIndex = 1;
+        if (column) coxReferenceGroups[column.name] = levelSelect.value;
+      }
+      $('cox-reference-help').textContent = categorical.length
+        ? '設定會依類別變項分別保留；尚未自訂者沿用自動排序的第一組。'
+        : '勾選類別變項後，可逐一指定參考組；未設定者沿用自動排序的第一組。';
+    }
+
     function updateCoxCovariateSummary() {
       const count = $('cox-covariates').querySelectorAll('input:checked').length;
       $('cox-covariates-summary').textContent = count ? `已選 ${count} 項` : '尚未選擇';
+      updateCoxReferenceControls();
     }
 
     function updateScaleGroupingControls() {
@@ -2500,7 +2544,16 @@
       runAnalysis('logrank', '/api/analyze/logrank', { ...survivalPayload('surv'), group: $('surv-group').value }, renderLogrank));
 
     document.querySelector('[data-action="cox"]').addEventListener('click', () =>
-      runAnalysis('cox', '/api/analyze/cox', { ...survivalPayload('cox'), covariates: [...$('cox-covariates').querySelectorAll('input:checked')].map(input => input.value) }, renderCox));
+      runAnalysis('cox', '/api/analyze/cox', {
+        ...survivalPayload('cox'),
+        covariates: [...$('cox-covariates').querySelectorAll('input:checked')].map(input => input.value),
+        reference_groups: Object.fromEntries(
+          [...$('cox-covariates').querySelectorAll('input:checked')]
+            .filter(input => columns.find(column => column.name === input.value)?.kind === 'categorical')
+            .filter(input => coxReferenceGroups[input.value])
+            .map(input => [input.value, coxReferenceGroups[input.value]])
+        )
+      }, renderCox));
     $('cox-forest-download-png').addEventListener('click', () => {
       if (latestCoxResult) renderCoxForest(latestCoxResult, 'png');
     });
@@ -2513,6 +2566,12 @@
 
     $('surv-event').addEventListener('change', populateEventValueSelectors);
     $('cox-event').addEventListener('change', populateEventValueSelectors);
+    $('cox-reference-covariate').addEventListener('change', () => updateCoxReferenceControls());
+    $('cox-reference-level').addEventListener('change', () => {
+      const covariate = $('cox-reference-covariate').value;
+      const level = $('cox-reference-level').value;
+      if (covariate && level) coxReferenceGroups[covariate] = level;
+    });
     $('plot-kind').addEventListener('change', updatePlotControls);
     $('plot-x').addEventListener('change', updatePlotControls);
     $('plot-preview-button').addEventListener('click', () => createPlot('png', false));

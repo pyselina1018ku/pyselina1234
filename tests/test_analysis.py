@@ -72,6 +72,9 @@ class AnalysisEndpointsTest(unittest.TestCase):
             self.assertIn(b'id="cox-event"', response.data)
             self.assertIn(b'id="cox-event-value"', response.data)
             self.assertIn(b'id="cox-covariates-summary"', response.data)
+            self.assertIn(b'id="cox-reference-covariate"', response.data)
+            self.assertIn(b'id="cox-reference-level"', response.data)
+            self.assertIn(b'function updateCoxReferenceControls()', response.data)
             self.assertIn(b'id="cox-forest-plot"', response.data)
             self.assertIn(b'id="cox-forest-download-png"', response.data)
             self.assertIn(b'id="cox-forest-download-svg"', response.data)
@@ -132,6 +135,7 @@ class AnalysisEndpointsTest(unittest.TestCase):
             self.assertIn(b'function analyzeLocally(path, body)', response.data)
             self.assertIn(b'async function parseFile(file)', response.data)
             self.assertIn(b'function analyzeCox(body)', response.data)
+            self.assertIn(b'body.reference_groups?.[name]', response.data)
             for action in (
                 b'one-sample-t', b'one-sample-wilcoxon', b'paired-t', b'paired-wilcoxon',
                 b'normality', b'variance', b'posthoc-anova', b'posthoc-dunn', b'fisher', b'mcnemar',
@@ -295,13 +299,28 @@ class AnalysisEndpointsTest(unittest.TestCase):
 
         response = self.post_json(
             "/api/analyze/cox",
-            {"time": "time", "event": "event", "event_value": "1", "covariates": ["x", "covariate"]},
+            {
+                "time": "time", "event": "event", "event_value": "1",
+                "covariates": ["x", "covariate"], "reference_groups": {"covariate": "low"},
+            },
         )
         self.assertEqual(response.status_code, 200, response.get_json())
         result = response.get_json()
         self.assertIn("likelihood_ratio", result)
         self.assertIn("proportional_hazards_test", result)
         self.assertTrue(all("hr" in row and "p" in row for row in result["coefficients"]))
+        categorical_row = next(row for row in result["coefficients"] if row["variable"].startswith("covariate ="))
+        self.assertIn("參考組：low", categorical_row["variable"])
+
+        response = self.post_json(
+            "/api/analyze/cox",
+            {
+                "time": "time", "event": "event", "event_value": "1",
+                "covariates": ["covariate"], "reference_groups": {"covariate": "unknown"},
+            },
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("參考組", response.get_json()["error"])
 
     def test_logrank_can_be_run_as_a_separate_analysis(self):
         response = self.post_json(
